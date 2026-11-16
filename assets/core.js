@@ -1,0 +1,538 @@
+/*
+ * 2026 제도 계산기 — 계산 핵심 (순수 함수, DOM 의존 없음)
+ * 브라우저에서는 window.PolicyCalc2026, Node에서는 module.exports 로 쓴다.
+ * 모든 기준값에는 근거(공식 출처)를 주석으로 붙였다. 기준일: 2026-11-16
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.PolicyCalc2026 = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var YEAR = 2026;
+  var WON = function (n) { return Math.round(n); };
+
+  /* ── 2026년 기준 중위소득 (보건복지부 고시 제2025-135호, 2026.1.1. 시행) ── */
+  var MEDIAN_2026 = { 1: 2564238, 2: 4199292, 3: 5359036, 4: 6494738, 5: 7556719, 6: 8555952, 7: 9515150 };
+  var MEDIAN_STEP = 959198; /* 8인 이상 1인 증가분 */
+
+  function medianIncome(size) {
+    var n = Math.max(1, Math.min(20, Math.floor(size || 1)));
+    if (n <= 7) return MEDIAN_2026[n];
+    return MEDIAN_2026[7] + (n - 7) * MEDIAN_STEP;
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 1. 청년미래적금 (2026 신설)
+   * 근거: 금융위원회 보도자료 2026-04-23 / 2026-06-22 / 2026-09-16·30
+   *  - 만 19~34세(병역 최대 6년 미산입), 월 최대 50만원, 3년 만기 자유적립식
+   *  - 정부기여금 6%(일반형)·12%(우대형), 이자소득 비과세
+   *  - 가입: 총급여 7,500만원(종합소득 6,300만원) 이하 또는 연매출 3억원 이하 소상공인
+   *          + 가구 중위소득 200% 이하(맞벌이 2인가구 250%)
+   *  - 우대형: 중소기업 재직(총급여 3,600만/종합 2,600만 이하, 가구 150% 이하),
+   *            연매출 1억원 이하 소상공인(가구 150% 이하), 중소기업 신규 취업자(일반형 소득기준)
+   *  - 총급여 6,000만원 초과~7,500만원 이하: 기여금 없이 비과세만
+   *  - 이자 관례(금융위 예시 재현): 납입금은 월 단위 단리, 기여금은 기본금리 5% 단리
+   * ══════════════════════════════════════════════════════════ */
+  var YS = {
+    months: 36,
+    maxMonthly: 500000,
+    minMonthly: 1000,
+    baseRate: 0.05,
+    incomeCap: 75000000,
+    contributionIncomeCap: 60000000,
+    householdCap: 2.0,
+    smeIncomeCap: 36000000,
+    smeHouseholdCap: 1.5,
+    smallBizRevenueCap: 300000000,
+    smallBizPreferredRevenueCap: 100000000
+  };
+
+  function youthSavings(o) {
+    o = o || {};
+    var age = Number(o.age || 0);
+    var military = Math.min(6, Math.max(0, Number(o.militaryYears || 0)));
+    var effAge = age - military;
+    var type = o.type || 'general'; /* general | sme | smeNew | smallBiz */
+    var salary = Number(o.annualSalary || 0);
+    var revenue = Number(o.revenue || 0);
+    var houseSize = Number(o.householdSize || 1);
+    var houseIncome = Number(o.householdMonthlyIncome || 0);
+    var dual = !!o.dualIncome && houseSize === 2;
+    var rate = Number(o.monthlyDeposit || 0);
+    var annualRate = Number(o.annualRate || 0) / 100;
+
+    var householdPct = houseIncome > 0 ? houseIncome / medianIncome(houseSize) : null;
+    var checks = [];
+
+    var eligibleAge = effAge >= 19 && effAge <= 34;
+    checks.push({
+      ok: eligibleAge,
+      label: '나이',
+      detail: eligibleAge
+        ? '만 ' + effAge + '세' + (military ? ' (병역 ' + military + '년 차감)' : '') + ' — 만 19~34세'
+        : '만 ' + effAge + '세 — 만 19~34세여야 가입할 수 있습니다' + (military ? ' (병역 ' + military + '년 차감)' : '')
+    });
+
+    var incomeOk;
+    var incomeText;
+    if (type === 'smallBiz') {
+      incomeOk = revenue > 0 && revenue <= YS.smallBizRevenueCap;
+      incomeText = '연매출 ' + wonShort(revenue) + ' — 소상공인 3억원 이하';
+    } else {
+      incomeOk = salary > 0 && salary <= YS.incomeCap;
+      incomeText = '총급여 ' + wonShort(salary) + ' — 7,500만원 이하';
+    }
+    checks.push({ ok: incomeOk, label: '개인 소득', detail: incomeText });
+
+    var houseCap = dual ? YS.householdCap * 1.25 : YS.householdCap;
+    var houseOk = householdPct === null ? null : householdPct <= houseCap + 1e-9;
+    checks.push({
+      ok: houseOk,
+      label: '가구 소득',
+      detail: householdPct === null
+        ? '가구 월소득을 입력하면 중위소득 ' + pctText(houseCap) + ' 기준을 확인합니다'
+        : '중위소득 ' + (householdPct * 100).toFixed(1) + '% — 기준 ' + pctText(houseCap) +
+          ' (월 ' + comma(Math.round(medianIncome(houseSize) * houseCap)) + '원 이하)' + (dual ? ' · 맞벌이 2인가구' : '')
+    });
+
+    /* 기여금 비율 판정 */
+    var contributionRate = 0;
+    var typeName = '기여금 없음(비과세만)';
+    var reason = '';
+    var smeCap = dual ? YS.smeHouseholdCap * 1.25 : YS.smeHouseholdCap;
+
+    if (!eligibleAge || !incomeOk || houseOk === false) {
+      contributionRate = 0;
+      typeName = '가입 대상 아님';
+      reason = !eligibleAge ? '나이 요건을 충족하지 않습니다.'
+        : !incomeOk ? '개인 소득·매출 요건을 충족하지 않습니다.'
+        : '가구 소득이 기준 중위소득 ' + pctText(houseCap) + '을 넘습니다.';
+    } else if (type === 'sme' && salary <= YS.smeIncomeCap && householdPct !== null && householdPct <= smeCap + 1e-9) {
+      contributionRate = 12; typeName = '우대형';
+      reason = '중소기업 재직자 우대형(총급여 3,600만원 이하·가구 중위 ' + pctText(smeCap) + ' 이하)';
+    } else if (type === 'smallBiz' && revenue <= YS.smallBizPreferredRevenueCap && householdPct !== null && householdPct <= smeCap + 1e-9) {
+      contributionRate = 12; typeName = '우대형';
+      reason = '소상공인 우대형(연매출 1억원 이하·가구 중위 ' + pctText(smeCap) + ' 이하)';
+    } else if (type === 'smeNew' && salary <= YS.contributionIncomeCap && householdPct !== null && householdPct <= houseCap + 1e-9) {
+      contributionRate = 12; typeName = '우대형';
+      reason = '중소기업 신규 취업자 우대형(일반형 소득기준 충족)';
+    } else if (householdPct === null) {
+      contributionRate = null;
+      typeName = '가구 소득 확인 필요';
+      reason = '가구 월소득을 입력해야 기여금 비율을 정할 수 있습니다.';
+    } else if (salary > YS.contributionIncomeCap && type !== 'smallBiz') {
+      contributionRate = 0; typeName = '기여금 없음(비과세만)';
+      reason = '총급여 6,000만원 초과~7,500만원 이하 구간은 이자소득 비과세만 적용됩니다.';
+    } else if (type === 'smallBiz' && revenue > YS.smallBizRevenueCap) {
+      contributionRate = salary > 0 && salary <= YS.contributionIncomeCap ? 6 : 0;
+      typeName = contributionRate ? '일반형' : '가입 대상 아님';
+      reason = contributionRate
+        ? '연매출 3억원을 넘지만 종합소득 기준으로 일반형(6%)에 해당합니다.'
+        : '연매출 3억원 초과·소득 확인 불가로 가입 요건을 확인해야 합니다.';
+    } else if (salary <= YS.contributionIncomeCap || (type === 'smallBiz' && revenue <= YS.smallBizRevenueCap)) {
+      contributionRate = 6; typeName = '일반형';
+      reason = '일반형(총급여 6,000만원 이하 또는 연매출 3억원 이하·가구 중위 ' + pctText(houseCap) + ' 이하)';
+    } else {
+      contributionRate = 0; typeName = '기여금 없음(비과세만)';
+      reason = '기여금 대상 소득 기준을 넘어 이자소득 비과세만 적용됩니다.';
+    }
+
+    /* 만기 계산 */
+    var monthly = Math.min(YS.maxMonthly, Math.max(0, rate || 0));
+    var n = YS.months;
+    var factor = (n * (n + 1)) / 2; /* 666 */
+    var principal = monthly * n;
+    var govMonthly = contributionRate ? monthly * contributionRate / 100 : 0;
+    var govTotal = govMonthly * n;
+    var interestDeposit = monthly * (annualRate / 12) * factor;
+    var interestGov = govMonthly * (YS.baseRate / 12) * factor;
+    var interestTotal = interestDeposit + interestGov;
+    var total = principal + govTotal + interestTotal;
+    var taxFreeSaving = interestTotal * 0.154; /* 이자소득세 14% + 지방소득세 1.4% */
+    var effectiveRate = principal > 0 ? (total - principal) / principal : 0;
+
+    return {
+      year: YEAR,
+      eligible: contributionRate !== null && eligibleAge && incomeOk && houseOk !== false,
+      contributionRate: contributionRate,
+      typeName: typeName,
+      reason: reason,
+      checks: checks,
+      householdPct: householdPct,
+      householdCapPct: houseCap * 100,
+      monthly: monthly,
+      months: n,
+      principal: WON(principal),
+      govMonthly: WON(govMonthly),
+      govTotal: WON(govTotal),
+      interestDeposit: WON(interestDeposit),
+      interestGov: WON(interestGov),
+      interestTotal: WON(interestTotal),
+      taxFreeSaving: WON(taxFreeSaving),
+      total: WON(total),
+      effectiveRate: effectiveRate,
+      warnings: [
+        '우대형은 가입 후 만기 한 달 전까지 중소기업 29개월 이상 재직(이직 2회 이내)해야 유지됩니다.',
+        '금리는 3년 고정 기본 5%에 은행별 우대 2~3%p가 붙습니다. 우대조건은 취급기관마다 다릅니다.',
+        '2027년 예산안(우대형 15%·지방 중소기업 25%)은 국회 심의 중이라 반영하지 않았습니다.'
+      ]
+    };
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 2. 아동수당 (2026 개정)
+   * 근거: 아동수당법(법률 제21489호, 2026.3.20. 공포) · 시행령(2026.3.27. 시행)
+   *       보건복지부 보도자료 2026-03-01 / 2026-04-23 / 정책브리핑 2026-03-30
+   *  - 2026년 지급 대상: 만 9세 미만(2017년생은 2026~2029년 계속 지급 특례)
+   *  - 기본 월 10만원 + 지역 추가: 비수도권 5천원, 인구감소지역 우대 1만원, 특별 2만원
+   *  - 인구감소지역에서 지역사랑상품권으로 받으면 월 1만원 추가
+   *  - 1월분부터 소급 적용, 4월 지급분부터 반영
+   * ══════════════════════════════════════════════════════════ */
+  var CA = {
+    base: 100000,
+    region: {
+      metro: { add: 0, name: '수도권', monthly: 100000 },
+      nonmetro: { add: 5000, name: '비수도권', monthly: 105000 },
+      pref: { add: 10000, name: '인구감소지역(우대)', monthly: 110000 },
+      special: { add: 20000, name: '인구감소지역(특별)', monthly: 120000 }
+    },
+    voucherAdd: 10000,
+    minBirthYear: 2017 /* 2026년 기준 지급 대상 출생연도 하한(2017년생 특례 포함) */
+  };
+
+  function childAllowance(o) {
+    o = o || {};
+    var birthYear = Number(o.birthYear || 0);
+    var region = CA.region[o.region] ? o.region : 'metro';
+    var count = Math.max(1, Math.min(10, Number(o.count || 1)));
+    var voucher = !!o.voucher && (region === 'pref' || region === 'special');
+
+    var eligible = birthYear >= CA.minBirthYear && birthYear <= YEAR;
+    var age = YEAR - birthYear;
+    var perChild = CA.base + CA.region[region].add + (voucher ? CA.voucherAdd : 0);
+    var monthly = eligible ? perChild * count : 0;
+
+    var notes = [];
+    if (!eligible) {
+      if (birthYear > YEAR) notes.push('출생연도를 다시 확인해 주세요.');
+      else notes.push('2016년 이전 출생 아동은 2026년 지급 대상이 아닙니다(2026년 만 9세 미만).');
+    } else if (birthYear === 2017) {
+      notes.push('2017년생은 나이와 관계없이 2026~2029년 1~12월분을 계속 받는 특례 대상입니다.');
+    }
+    if (voucher) notes.push('지역사랑상품권 추가 1만원은 지자체 조례·의견수렴을 거쳐 2026년 하반기부터 시행 중입니다(지역별 확인 필요).');
+
+    return {
+      year: YEAR,
+      eligible: eligible,
+      age: age,
+      birthYear: birthYear,
+      region: region,
+      regionName: CA.region[region].name,
+      voucher: voucher,
+      count: count,
+      base: CA.base,
+      regionAdd: CA.region[region].add,
+      voucherAdd: voucher ? CA.voucherAdd : 0,
+      perChild: perChild,
+      monthly: monthly,
+      annual: monthly * 12,
+      schedule: { 2026: '9세 미만', 2027: '10세 미만', 2028: '11세 미만', 2029: '12세 미만', 2030: '13세 미만' },
+      notes: notes
+    };
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 3. 육아휴직급여 · 육아기 근로시간 단축급여 (2026)
+   * 근거: 고용보험법 시행령 제95조·제95조의3(시행 2026.9.18.)
+   *  - 1~3개월 통상임금 100% 상한 250만원, 4~6개월 100% 상한 200만원,
+   *    7개월~ 80% 상한 160만원, 하한 70만원
+   *  - 부모 함께 육아휴직제(6+6): 250·250·300·350·400·450만원(부모 공통 사용 개월까지)
+   *  - 한부모: 첫 3개월 상한 300만원
+   *  - 육아기 근로시간 단축: 최초 10시간분 100%(상한 250만), 나머지 80%(상한 160만),
+   *    월 상한 1,225,000원 (고용노동부 1350 안내, 2026.1.1. 시행)
+   * ══════════════════════════════════════════════════════════ */
+  var PL = {
+    cap1: 2500000, cap2: 2000000, cap3: 1600000, floor: 700000,
+    singleCap1: 3000000,
+    bothCaps: [2500000, 2500000, 3000000, 3500000, 4000000, 4500000],
+    shortenCap: 1225000, shortenFloor: 62500,
+    shortenCap1: 2500000, shortenCap2: 1600000, shortenFloorBase: 500000
+  };
+
+  function parentalLeavePay(o) {
+    o = o || {};
+    var wage = Math.max(0, Number(o.monthlyWage || 0));
+    var months = Math.max(1, Math.min(18, Math.floor(Number(o.months || 12))));
+    var mode = o.mode || 'general'; /* general | both | single */
+    var common = Math.max(0, Math.min(6, Math.floor(Number(o.commonMonths != null ? o.commonMonths : 6))));
+    var rows = [];
+    var total = 0;
+
+    for (var m = 1; m <= months; m++) {
+      var cap, pay, rule;
+      var fullPay = wage;
+      var eighty = wage * 0.8;
+
+      if (mode === 'both' && m <= 6 && m <= common) {
+        cap = PL.bothCaps[m - 1];
+        pay = Math.min(fullPay, cap);
+        rule = '부모 함께 6+6 — 통상임금 100%, 상한 ' + wonShort(cap);
+      } else if (mode === 'both' && m <= 6) {
+        cap = m <= 3 ? PL.cap1 : PL.cap2;
+        pay = Math.min(fullPay, cap);
+        rule = '6+6 공통 사용 개월을 넘어 일반 기준 — 상한 ' + wonShort(cap);
+      } else if (mode === 'single' && m <= 3) {
+        cap = PL.singleCap1;
+        pay = Math.min(fullPay, cap);
+        rule = '한부모 — 통상임금 100%, 상한 300만원';
+      } else if (m <= 3) {
+        cap = PL.cap1;
+        pay = Math.min(fullPay, cap);
+        rule = '1~3개월 — 통상임금 100%, 상한 250만원';
+      } else if (m <= 6) {
+        cap = PL.cap2;
+        pay = Math.min(fullPay, cap);
+        rule = '4~6개월 — 통상임금 100%, 상한 200만원';
+      } else {
+        cap = PL.cap3;
+        pay = Math.min(eighty, cap);
+        rule = '7개월부터 — 통상임금 80%, 상한 160만원';
+      }
+      if (pay < PL.floor) { pay = PL.floor; rule += ' (하한 70만원 적용)'; }
+      pay = WON(pay);
+      total += pay;
+      rows.push({ month: m, amount: pay, rule: rule });
+    }
+
+    return {
+      year: YEAR,
+      mode: mode,
+      wage: wage,
+      months: months,
+      commonMonths: common,
+      rows: rows,
+      total: total,
+      average: WON(total / months),
+      notes: [
+        '통상임금은 휴직 시작일 기준 월 통상임금(기본급+고정수당)입니다. 성과급·연장수당은 대체로 빠집니다.',
+        '급여는 소득세가 비과세이며, 매월 신청하면 전액 지급됩니다(2025년부터 사후지급금 폐지).'
+      ]
+    };
+  }
+
+  function shortenPay(o) {
+    o = o || {};
+    var wage = Math.max(0, Number(o.monthlyWage || 0));
+    var before = Math.max(1, Number(o.beforeHours || 40));
+    var after = Math.max(1, Math.min(before - 1, Number(o.afterHours || 30)));
+    var cut = before - after;
+    var first = Math.min(10, cut);
+    var rest = Math.max(0, cut - first);
+    var base1 = Math.min(wage, PL.shortenCap1);
+    var base2 = Math.min(wage * 0.8, PL.shortenCap2);
+    if (base1 < PL.shortenFloorBase) base1 = PL.shortenFloorBase;
+    if (base2 < PL.shortenFloorBase) base2 = PL.shortenFloorBase;
+    var part1 = base1 * first / before;
+    var part2 = base2 * rest / before;
+    var pay = part1 + part2;
+    var capped = pay > PL.shortenCap;
+    if (capped) pay = PL.shortenCap;
+    if (pay < PL.shortenFloor) pay = PL.shortenFloor;
+    return {
+      before: before, after: after, cut: cut,
+      part1: WON(part1), part2: WON(part2),
+      amount: WON(pay), capped: capped,
+      wageLoss: WON(wage * cut / before),
+      note: '단축 후 급여와 정부 지원금을 합쳐 단축 전 통상임금을 넘을 수 없습니다.'
+    };
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 4. 청년월세 지원 (2026 계속사업 전환)
+   * 근거: 국토교통부 보도자료 2026-03-18 · 복지로 안내 2026-03-24
+   *  - 2026년 신청: 3.30.~5.29., 19~34세(1991~2007년생), 부모와 별도 거주 무주택
+   *  - 청년가구 중위 60% 이하·재산 1억 2,200만원 이하
+   *  - 원가구 중위 100% 이하·재산 4억 7,000만원 이하 (30세 이상·혼인·미혼부모는 면제)
+   *  - 월 최대 20만원 × 24개월 = 최대 480만원, 생애 1회
+   *  - 소득은 소득평가액(근로·사업소득 30% 공제) 기준
+   * ══════════════════════════════════════════════════════════ */
+  var YR = {
+    youthPct: 0.6, parentPct: 1.0,
+    youthAssets: 122000000, parentAssets: 470000000,
+    monthly: 200000, months: 24, total: 4800000,
+    birthFrom: 1991, birthTo: 2007
+  };
+
+  function youthRent(o) {
+    o = o || {};
+    var birthYear = Number(o.birthYear || 0);
+    var age = YEAR - birthYear;
+    var youthSize = Math.max(1, Number(o.youthSize || 1));
+    var youthIncome = Math.max(0, Number(o.youthIncome || 0));
+    var youthAssets = Math.max(0, Number(o.youthAssets || 0));
+    var parentSize = Math.max(1, Number(o.parentSize || 3));
+    var parentIncome = Math.max(0, Number(o.parentIncome || 0));
+    var parentAssets = Math.max(0, Number(o.parentAssets || 0));
+    var exempt = !!o.parentExempt;
+    var apart = o.livingApart !== false;
+    var noHouse = o.noHouse !== false;
+    var rent = Math.max(0, Number(o.monthlyRent || 0));
+
+    var youthEval = youthIncome * 0.7; /* 근로·사업소득 30% 공제 */
+    var parentEval = parentIncome * 0.7;
+    var youthLimit = medianIncome(youthSize) * YR.youthPct;
+    var parentLimit = medianIncome(parentSize) * YR.parentPct;
+
+    var checks = [
+      { ok: birthYear >= YR.birthFrom && birthYear <= YR.birthTo, label: '나이', detail: '만 ' + age + '세 — 2026년 신청은 1991~2007년생(19~34세)' },
+      { ok: apart, label: '거주', detail: apart ? '부모와 별도 거주(주민등록 분리) 확인' : '부모와 별도 거주해야 신청할 수 있습니다' },
+      { ok: noHouse, label: '무주택', detail: noHouse ? '무주택 요건 충족' : '무주택이어야 신청할 수 있습니다' },
+      { ok: youthEval <= youthLimit + 1e-9, label: '청년가구 소득', detail: '소득평가액 ' + comma(Math.round(youthEval)) + '원(30% 공제 반영) — 기준 ' + comma(Math.round(youthLimit)) + '원(중위 60%)' },
+      { ok: youthAssets <= YR.youthAssets, label: '청년가구 재산', detail: comma(youthAssets) + '원 — 기준 1억 2,200만원 이하' }
+    ];
+    if (!exempt) {
+      checks.push({ ok: parentEval <= parentLimit + 1e-9, label: '원가구 소득', detail: '소득평가액 ' + comma(Math.round(parentEval)) + '원 — 기준 ' + comma(Math.round(parentLimit)) + '원(중위 100%)' });
+      checks.push({ ok: parentAssets <= YR.parentAssets, label: '원가구 재산', detail: comma(parentAssets) + '원 — 기준 4억 7,000만원 이하' });
+    }
+
+    var passed = checks.every(function (c) { return c.ok; });
+    var monthly = passed ? Math.min(YR.monthly, rent) : 0;
+    var total = monthly * YR.months;
+
+    return {
+      year: YEAR,
+      passed: passed,
+      checks: checks,
+      exempt: exempt,
+      youthEval: WON(youthEval),
+      youthLimit: WON(youthLimit),
+      parentEval: WON(parentEval),
+      parentLimit: WON(parentLimit),
+      monthly: monthly,
+      months: monthly ? YR.months : 0,
+      total: total,
+      maxTotal: YR.total,
+      notes: [
+        '소득은 건강보험료 기준 소득평가액으로 심사하므로 위 계산은 근로·사업소득 30% 공제만 반영한 근사치입니다.',
+        '요건을 충족해도 모집 인원이 차면 소득·재산이 낮은 순으로 선정됩니다.',
+        '2027년 모집부터 소득기준을 중위 60%→100%로 올리는 방안이 정부 계획 단계에 있습니다(확정 아님).'
+      ]
+    };
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 5. 2026 4대보험료 (근로자 부담) — 2025년 대비
+   * 근거: 보건복지부 2025-08-28 건정심(건보 7.19%), 2025-12-29 국민연금 9.5%,
+   *       국민연금 기준소득월액 고시(2026.7.~2027.6.: 하한 41만·상한 659만)
+   * 2026: 연금 4.75%, 건보 3.595%, 장기요양 건보료의 13.14%, 고용(실업급여) 0.9%
+   * 2025: 연금 4.5%, 건보 3.545%, 장기요양 12.95%, 고용 0.9%
+   * ══════════════════════════════════════════════════════════ */
+  var INS = {
+    2026: { pension: 0.0475, health: 0.03595, ltc: 0.1314, employ: 0.009, pensionCap: 6590000, pensionFloor: 410000 },
+    2025: { pension: 0.045, health: 0.03545, ltc: 0.1295, employ: 0.009, pensionCap: 6370000, pensionFloor: 400000 }
+  };
+
+  function insurance(o) {
+    o = o || {};
+    var pay = Math.max(0, Number(o.monthlyPay || 0));
+    function calc(year) {
+      var r = INS[year];
+      var base = Math.min(Math.max(pay, r.pensionFloor), r.pensionCap);
+      var pension = WON(base * r.pension);
+      var health = WON(pay * r.health);
+      var ltc = WON(health * r.ltc);
+      var employ = WON(pay * r.employ);
+      return {
+        year: year, base: base,
+        pension: pension, health: health, ltc: ltc, employ: employ,
+        total: pension + health + ltc + employ,
+        rateSum: (r.pension + r.health + r.health * r.ltc + r.employ) * 100
+      };
+    }
+    var a = calc(2026), b = calc(2025);
+    return { pay: pay, y2026: a, y2025: b, diff: a.total - b.total, diffRate: b.total ? (a.total - b.total) / b.total : 0 };
+  }
+
+  /* ── 공통 유틸 ── */
+  function comma(n) {
+    if (n === null || n === undefined || isNaN(n)) return '-';
+    return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function wonShort(n) {
+    if (!n) return '0원';
+    if (n >= 100000000) return (n / 100000000).toFixed(n % 100000000 === 0 ? 0 : 1) + '억원';
+    if (n >= 10000) return comma(n / 10000) + '만원';
+    return comma(n) + '원';
+  }
+  function pctText(p) { return (p * 100).toFixed(0) + '%'; }
+
+  /* ── 아동수당 지역 목록 (2026년 아동수당 추가지급 대상지역 고시) ──
+   * 비수도권 78 · 인구감소지역 우대 49 · 특별 40 = 167개 시·군·구
+   * (지방자치단체 행정구역 명칭은 2026년 3월 기준 보도자료 표기)
+   */
+  var REGION_LIST = [
+    ['부산', '중구', 'nonmetro'], ['부산', '부산진구', 'nonmetro'], ['부산', '동래구', 'nonmetro'], ['부산', '남구', 'nonmetro'], ['부산', '북구', 'nonmetro'], ['부산', '해운대구', 'nonmetro'], ['부산', '사하구', 'nonmetro'], ['부산', '금정구', 'nonmetro'], ['부산', '강서구', 'nonmetro'], ['부산', '연제구', 'nonmetro'], ['부산', '수영구', 'nonmetro'], ['부산', '사상구', 'nonmetro'], ['부산', '기장군', 'nonmetro'],
+    ['대구', '중구', 'nonmetro'], ['대구', '동구', 'nonmetro'], ['대구', '북구', 'nonmetro'], ['대구', '수성구', 'nonmetro'], ['대구', '달서구', 'nonmetro'], ['대구', '달성군', 'nonmetro'],
+    ['광주', '동구', 'nonmetro'], ['광주', '서구', 'nonmetro'], ['광주', '남구', 'nonmetro'], ['광주', '북구', 'nonmetro'], ['광주', '광산구', 'nonmetro'],
+    ['대전', '동구', 'nonmetro'], ['대전', '중구', 'nonmetro'], ['대전', '서구', 'nonmetro'], ['대전', '유성구', 'nonmetro'], ['대전', '대덕구', 'nonmetro'],
+    ['울산', '중구', 'nonmetro'], ['울산', '남구', 'nonmetro'], ['울산', '동구', 'nonmetro'], ['울산', '북구', 'nonmetro'], ['울산', '울주군', 'nonmetro'],
+    ['강원', '춘천시', 'nonmetro'], ['강원', '원주시', 'nonmetro'], ['강원', '강릉시', 'nonmetro'], ['강원', '동해시', 'nonmetro'], ['강원', '속초시', 'nonmetro'], ['강원', '인제군', 'nonmetro'],
+    ['충북', '청주시', 'nonmetro'], ['충북', '충주시', 'nonmetro'], ['충북', '증평군', 'nonmetro'], ['충북', '진천군', 'nonmetro'], ['충북', '음성군', 'nonmetro'],
+    ['충남', '천안시', 'nonmetro'], ['충남', '아산시', 'nonmetro'], ['충남', '서산시', 'nonmetro'], ['충남', '계룡시', 'nonmetro'], ['충남', '당진시', 'nonmetro'], ['충남', '홍성군', 'nonmetro'],
+    ['전북', '전주시', 'nonmetro'], ['전북', '군산시', 'nonmetro'], ['전북', '익산시', 'nonmetro'], ['전북', '완주군', 'nonmetro'],
+    ['전남', '목포시', 'nonmetro'], ['전남', '여수시', 'nonmetro'], ['전남', '순천시', 'nonmetro'], ['전남', '나주시', 'nonmetro'], ['전남', '광양시', 'nonmetro'], ['전남', '무안군', 'nonmetro'],
+    ['경북', '포항시', 'nonmetro'], ['경북', '경주시', 'nonmetro'], ['경북', '김천시', 'nonmetro'], ['경북', '구미시', 'nonmetro'], ['경북', '경산시', 'nonmetro'], ['경북', '칠곡군', 'nonmetro'], ['경북', '예천군', 'nonmetro'],
+    ['경남', '창원시', 'nonmetro'], ['경남', '진주시', 'nonmetro'], ['경남', '통영시', 'nonmetro'], ['경남', '사천시', 'nonmetro'], ['경남', '김해시', 'nonmetro'], ['경남', '거제시', 'nonmetro'], ['경남', '양산시', 'nonmetro'],
+    ['제주', '제주시', 'nonmetro'], ['제주', '서귀포시', 'nonmetro'],
+    ['세종', '세종시', 'nonmetro'],
+
+    ['부산', '동구', 'pref'], ['부산', '서구', 'pref'], ['부산', '영도구', 'pref'],
+    ['대구', '군위군', 'pref'], ['대구', '남구', 'pref'], ['대구', '서구', 'pref'],
+    ['인천', '강화군', 'pref'], ['인천', '옹진군', 'pref'],
+    ['경기', '가평군', 'pref'], ['경기', '연천군', 'pref'],
+    ['강원', '고성군', 'pref'], ['강원', '삼척시', 'pref'], ['강원', '양양군', 'pref'], ['강원', '영월군', 'pref'], ['강원', '정선군', 'pref'], ['강원', '철원군', 'pref'], ['강원', '태백시', 'pref'], ['강원', '평창군', 'pref'], ['강원', '홍천군', 'pref'], ['강원', '횡성군', 'pref'],
+    ['충북', '옥천군', 'pref'], ['충북', '제천시', 'pref'],
+    ['충남', '공주시', 'pref'], ['충남', '금산군', 'pref'], ['충남', '논산시', 'pref'], ['충남', '보령시', 'pref'], ['충남', '예산군', 'pref'], ['충남', '태안군', 'pref'],
+    ['전북', '김제시', 'pref'], ['전북', '남원시', 'pref'], ['전북', '정읍시', 'pref'],
+    ['전남', '담양군', 'pref'], ['전남', '영광군', 'pref'], ['전남', '영암군', 'pref'], ['전남', '진도군', 'pref'], ['전남', '화순군', 'pref'],
+    ['경북', '고령군', 'pref'], ['경북', '문경시', 'pref'], ['경북', '성주군', 'pref'], ['경북', '안동시', 'pref'], ['경북', '영주시', 'pref'], ['경북', '영천시', 'pref'], ['경북', '울릉군', 'pref'], ['경북', '울진군', 'pref'],
+    ['경남', '거창군', 'pref'], ['경남', '밀양시', 'pref'], ['경남', '산청군', 'pref'], ['경남', '창녕군', 'pref'], ['경남', '함안군', 'pref'],
+
+    ['강원', '양구군', 'special'], ['강원', '화천군', 'special'],
+    ['충북', '보은군', 'special'], ['충북', '영동군', 'special'], ['충북', '괴산군', 'special'], ['충북', '단양군', 'special'],
+    ['충남', '부여군', 'special'], ['충남', '서천군', 'special'], ['충남', '청양군', 'special'],
+    ['전북', '고창군', 'special'], ['전북', '무주군', 'special'], ['전북', '부안군', 'special'], ['전북', '순창군', 'special'], ['전북', '임실군', 'special'], ['전북', '장수군', 'special'], ['전북', '진안군', 'special'],
+    ['전남', '강진군', 'special'], ['전남', '고흥군', 'special'], ['전남', '곡성군', 'special'], ['전남', '구례군', 'special'], ['전남', '보성군', 'special'], ['전남', '신안군', 'special'], ['전남', '완도군', 'special'], ['전남', '장성군', 'special'], ['전남', '장흥군', 'special'], ['전남', '함평군', 'special'], ['전남', '해남군', 'special'],
+    ['경북', '봉화군', 'special'], ['경북', '상주시', 'special'], ['경북', '영덕군', 'special'], ['경북', '영양군', 'special'], ['경북', '의성군', 'special'], ['경북', '청도군', 'special'], ['경북', '청송군', 'special'],
+    ['경남', '고성군', 'special'], ['경남', '남해군', 'special'], ['경남', '의령군', 'special'], ['경남', '하동군', 'special'], ['경남', '함양군', 'special'], ['경남', '합천군', 'special']
+  ];
+
+  function findRegion(sido, name) {
+    for (var i = 0; i < REGION_LIST.length; i++) {
+      if (REGION_LIST[i][0] === sido && REGION_LIST[i][1] === name) {
+        return { sido: sido, name: name, cat: REGION_LIST[i][2] };
+      }
+    }
+    return null;
+  }
+
+  return {
+    YEAR: YEAR,
+    medianIncome: medianIncome,
+    MEDIAN_2026: MEDIAN_2026,
+    MEDIAN_STEP: MEDIAN_STEP,
+    youthSavings: youthSavings,
+    childAllowance: childAllowance,
+    parentalLeavePay: parentalLeavePay,
+    shortenPay: shortenPay,
+    youthRent: youthRent,
+    insurance: insurance,
+    regions: REGION_LIST,
+    findRegion: findRegion,
+    comma: comma,
+    wonShort: wonShort,
+    constants: { YS: YS, CA: CA, PL: PL, YR: YR, INS: INS }
+  };
+});

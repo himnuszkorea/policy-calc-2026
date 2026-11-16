@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 4대보험료 계산기 | 국민연금 9.5%·건강보험 7.19% 인상으로 월급에서 얼마 오르나</title>
+<meta name="description" content="2026년 국민연금 9.5%, 건강보험 7.19%, 장기요양 13.14%를 반영해 근로자 부담 4대보험료를 계산합니다. 2025년과 비교해 월급에서 매달 얼마가 더 빠지는지 항목별로 보여 줍니다.">
+<meta name="keywords" content="2026 4대보험료 계산기, 국민연금 9.5%, 건강보험료율 7.19%, 장기요양보험료율 2026, 4대보험 요율 2026, 국민연금 인상 월급, 실수령액 2026, 기준소득월액 상한 659만원">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="canonical" href="https://policy-calc-2026.vercel.app/calc/insurance/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="2026 제도 계산기">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://policy-calc-2026.vercel.app/calc/insurance/">
+<meta property="og:title" content="2026 4대보험료 계산기 — 2025년 대비 인상분">
+<meta property="og:description" content="국민연금 9.5%, 건강보험 7.19%. 근로자 부담이 얼마나 늘었는지 항목별로 비교합니다.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"2026 4대보험료 계산기","url":"https://policy-calc-2026.vercel.app/calc/insurance/","inLanguage":"ko","applicationCategory":"FinanceApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"2026년 근로자 부담 4대보험료를 2025년과 비교해 계산합니다."}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"2026년 4대보험 요율은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"국민연금 9.5%(근로자 4.75%), 건강보험 7.19%(근로자 3.595%), 장기요양보험은 건강보험료의 13.14%, 고용보험 실업급여 1.8%(근로자 0.9%)입니다."}},
+{"@type":"Question","name":"국민연금은 왜 올랐나요?","acceptedAnswer":{"@type":"Answer","text":"2025년 4월 국민연금법 개정으로 보험료율이 9%에서 9.5%로 올랐습니다. 2033년까지 매년 0.5%p씩 인상되어 13%가 될 예정이며, 1998년 이후 28년 만의 인상입니다."}},
+{"@type":"Question","name":"월급에서 실제로 얼마나 더 빠지나요?","acceptedAnswer":{"@type":"Answer","text":"월 보수 300만원 기준 근로자 부담은 2025년 282,122원에서 2026년 291,521원으로 9,399원 늘어납니다. 월 보수 369만원이면 약 1만 1,500원 늘어납니다. 소득세는 별도입니다."}}
+]}
+</script>
+<link rel="stylesheet" href="../../assets/style.css?v=20261116a">
+</head>
+<body data-calc="insurance">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">2026 제도 <span>계산기</span></a>
+    <nav class="site-nav" aria-label="계산기 목록">
+      <a href="../youth-savings/">청년미래적금</a>
+      <a href="../child-allowance/">아동수당</a>
+      <a href="../parental-leave/">육아휴직급여</a>
+      <a href="../youth-rent/">청년월세</a>
+      <a href="../insurance/" aria-current="page">4대보험료</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <noscript><p class="note-box">이 계산기는 자바스크립트를 켜야 작동합니다. 브라우저 설정에서 자바스크립트를 허용한 뒤 다시 열어 주세요. 계산 기준과 출처는 아래 해설에서 그대로 확인할 수 있습니다.</p></noscript>
+  <nav class="breadcrumb" aria-label="위치"><a href="../../">홈</a> › 2026 4대보험료 계산기</nav>
+  <span class="updated">기준일 2026년 11월 16일 · 보건복지부·국민건강보험 자료 확인</span>
+  <h1>2026 4대보험료 계산기</h1>
+  <p class="lead">2026년 국민연금이 <strong>9.5%</strong>, 건강보험이 <strong>7.19%</strong>로 오르면서 월급이 그대로여도 실수령액이 줄었습니다. 월 보수를 넣으면 <strong>2025년과 2026년 근로자 부담</strong>을 항목별로 비교합니다. (소득세는 제외)</p>
+
+  <section class="card">
+    <h2>월 보수로 계산하기</h2>
+    <form id="insForm" novalidate>
+      <div class="grid2">
+        <div class="field">
+          <label for="insPay">월 보수(세전 급여)</label>
+          <div class="input-unit"><input id="insPay" type="number" value="300" min="0" step="10" inputmode="numeric"><span class="unit">만원</span></div>
+          <p class="hint">비과세 수당을 뺀 보수월액 기준</p>
+        </div>
+        <div class="field">
+          <span class="label">적용 요율</span>
+          <p class="small" style="margin:0;padding:10px 0">국민연금 9.5% · 건강보험 7.19%<br>장기요양 건보료의 13.14% · 고용보험 1.8%</p>
+        </div>
+      </div>
+      <button class="btn" type="submit">2025년과 비교하기</button>
+    </form>
+    <div class="result" id="insResult" aria-live="polite" hidden></div>
+  </section>
+
+  <div class="ad-slot" aria-hidden="true">광고 영역</div>
+
+  <section class="card">
+    <h2>2026년 4대보험 요율표 (근로자 부담)</h2>
+    <div class="table-scroll">
+      <table class="rows">
+        <thead><tr><th>항목</th><th>2025년</th><th>2026년</th><th>근로자 부담</th></tr></thead>
+        <tbody>
+          <tr><td>국민연금</td><td>9.0%</td><td><strong>9.5%</strong></td><td>4.75%</td></tr>
+          <tr><td>건강보험</td><td>7.09%</td><td><strong>7.19%</strong></td><td>3.595%</td></tr>
+          <tr><td>장기요양보험</td><td>건보료의 12.95%</td><td><strong>건보료의 13.14%</strong></td><td>건보료의 6.57%</td></tr>
+          <tr><td>고용보험(실업급여)</td><td>1.8%</td><td>1.8%</td><td>0.9%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin:10px 0 0">국민연금은 기준소득월액 상·하한이 적용됩니다. 2026년 7월~2027년 6월 하한 41만원, 상한 659만원입니다. 고용안정·직업능력개발 부담금은 사업주만 부담합니다.</p>
+  </section>
+
+  <section class="card explain">
+    <h2>2026년에 왜 보험료가 올랐나</h2>
+    <p>2026년에는 국민연금 보험료율이 1998년 이후 28년 만에 9%에서 9.5%로 오르고, 건강보험료율도 7.09%에서 7.19%로 인상되었습니다. 근로자는 국민연금 4.75%, 건강보험 3.595%, 장기요양보험(건강보험료의 13.14%), 고용보험 실업급여분 0.9%를 부담합니다.</p>
+    <p>월 보수 300만원 기준 근로자 부담은 2025년 282,122원에서 2026년 291,521원으로 9,399원 늘어납니다. 국민연금은 기준소득월액 상·하한이 있어 2026년 7월부터 2027년 6월까지 하한 41만원, 상한 659만원이 적용되며, 소득이 아무리 높아도 상한까지만 보험료가 부과됩니다. 보험료율은 2033년까지 매년 0.5%p씩 올라 13%가 될 예정입니다.</p>
+    <p>이 계산기는 근로자 부담분만 계산하며 소득세와 지방소득세는 포함하지 않습니다. 실제 급여명세서의 공제액은 소득세·지방소득세만큼 더 크고, 회사가 부담하는 금액은 여기에 별도로 붙습니다.</p>
+  </section>
+
+  <section class="card sources">
+    <h2>공식 출처</h2>
+    <ol>
+      <li>보건복지부 「2026년 건강보험료율 7.19%로 결정」(2025.8.28.) — <a href="https://www.mohw.go.kr/board.es?act=view&amp;bid=0027&amp;list_no=1487279" rel="noopener nofollow" target="_blank">mohw.go.kr</a></li>
+      <li>보건복지부 「국민연금, 새해 재정은 보다 튼튼하게 노후는 더욱 든든하게 보장합니다」(2025.12.29.) — <a href="https://www.mohw.go.kr/board.es?act=view&amp;bid=0027&amp;list_no=1488390" rel="noopener nofollow" target="_blank">mohw.go.kr</a></li>
+      <li>보건복지부 고시 제2026-31호 「국민연금 기준소득월액 하한액과 상한액」(2026.7.~2027.6.)</li>
+      <li>국민건강보험 「2026년도 보험료율 인상 안내」 — <a href="https://edi.nhis.or.kr/portal/images/popup/20251204_pop01longdesc.html" rel="noopener nofollow" target="_blank">nhis.or.kr</a></li>
+      <li>보건복지부 「가입대상 및 연금보험료」 정책 안내</li>
+    </ol>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>2026 제도 계산기</strong> — 정부 기관이 아니며 신청을 대신하지 않습니다.</p>
+    <p>계산 결과는 공개된 공식 요율로 만든 참고값입니다. 실제 부과액은 회사의 보수월액 신고, 상·하한 적용, 비과세 수당, 소득세에 따라 달라집니다.</p>
+    <p>모든 계산은 이용자의 브라우저 안에서만 이루어지며 입력값을 서버로 보내거나 저장하지 않습니다.</p>
+    <nav aria-label="바닥글 링크">
+      <a href="../../">홈</a>
+      <a href="../youth-savings/">청년미래적금</a>
+      <a href="../child-allowance/">아동수당</a>
+      <a href="../parental-leave/">육아휴직급여</a>
+      <a href="../youth-rent/">청년월세</a>
+    </nav>
+  </div>
+</footer>
+<script src="../../assets/core.js"></script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

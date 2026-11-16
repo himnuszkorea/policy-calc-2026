@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>청년월세 지원금 계산기 2026 | 중위 60%·재산 1억 2200만 자격 자가진단</title>
+<meta name="description" content="2026년 청년월세 지원사업 자격을 항목별로 진단하고 24개월 지원액을 계산합니다. 만 19~34세, 부모와 별도 거주 무주택, 청년가구 중위소득 60%·재산 1억 2200만원, 원가구 중위 100%·4억 7000만원 기준을 그대로 적용했습니다.">
+<meta name="keywords" content="청년월세 계산기, 청년월세 지원금 2026, 청년월세 자격, 청년월세 중위소득 60%, 청년월세 재산 1억2200만원, 청년월세 20만원 24개월, 청년월세 신청, 청년월세 원가구">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="canonical" href="https://policy-calc-2026.vercel.app/calc/youth-rent/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="2026 제도 계산기">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://policy-calc-2026.vercel.app/calc/youth-rent/">
+<meta property="og:title" content="청년월세 지원금 계산기 2026 — 자격 자가진단">
+<meta property="og:description" content="소득·재산·나이 요건을 항목별로 진단하고 월 20만원 × 24개월 지원액을 계산합니다.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"청년월세 지원금 계산기 2026","url":"https://policy-calc-2026.vercel.app/calc/youth-rent/","inLanguage":"ko","applicationCategory":"FinanceApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"2026년 청년월세 지원사업 자격과 지원액을 계산합니다."}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"청년월세 지원은 2026년에도 신청할 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"2026년부터 한시사업에서 계속사업으로 전환되어 매년 신규 신청자를 모집합니다. 2026년 접수는 3월 30일부터 5월 29일까지였고, 선정자는 9월에 발표되어 5월분부터 소급 지급되었습니다."}},
+{"@type":"Question","name":"부모 소득도 심사하나요?","acceptedAnswer":{"@type":"Answer","text":"원가구 기준 중위소득 100% 이하, 재산 4억 7000만원 이하를 함께 봅니다. 다만 만 30세 이상이거나 혼인(이혼 포함)한 경우, 미혼부·모인 경우에는 원가구 심사를 하지 않고 청년가구만 봅니다."}},
+{"@type":"Question","name":"월세를 20만원보다 적게 내면 어떻게 되나요?","acceptedAnswer":{"@type":"Answer","text":"실제로 내는 월세 범위에서 최대 20만원까지 지원합니다. 월세가 12만원이면 12만원만 지급하며, 보증금과 관리비는 지원 대상이 아닙니다."}},
+{"@type":"Question","name":"요건을 충족하면 모두 선정되나요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 모집 인원이 정해져 있어 소득·재산이 낮은 순으로 선정됩니다. 2026년에는 모집 계획 6만명보다 많은 약 9만 3천명이 선정되었습니다."}}
+]}
+</script>
+<link rel="stylesheet" href="../../assets/style.css?v=20261116a">
+</head>
+<body data-calc="youth-rent">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../../">2026 제도 <span>계산기</span></a>
+    <nav class="site-nav" aria-label="계산기 목록">
+      <a href="../youth-savings/">청년미래적금</a>
+      <a href="../child-allowance/">아동수당</a>
+      <a href="../parental-leave/">육아휴직급여</a>
+      <a href="../youth-rent/" aria-current="page">청년월세</a>
+      <a href="../insurance/">4대보험료</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <noscript><p class="note-box">이 계산기는 자바스크립트를 켜야 작동합니다. 브라우저 설정에서 자바스크립트를 허용한 뒤 다시 열어 주세요. 계산 기준과 출처는 아래 해설에서 그대로 확인할 수 있습니다.</p></noscript>
+  <nav class="breadcrumb" aria-label="위치"><a href="../../">홈</a> › 청년월세 지원금 계산기</nav>
+  <span class="updated">기준일 2026년 11월 16일 · 국토교통부 자료 확인</span>
+  <h1>청년월세 지원금 계산기 (2026)</h1>
+  <p class="lead">나이·거주·소득·재산을 넣으면 <strong>2026년 청년월세 지원 자격</strong>을 항목별로 진단하고, <strong>월 20만원 × 24개월</strong> 기준 예상 지원액을 계산합니다. 소득은 근로·사업소득 30%를 공제한 소득평가액으로 판정합니다.</p>
+
+  <section class="card">
+    <h2>내 조건으로 자격 진단하기</h2>
+    <form id="yrForm" novalidate>
+      <div class="grid2">
+        <div class="field">
+          <label for="yrBirth">출생연도</label>
+          <div class="input-unit"><input id="yrBirth" type="number" value="1999" min="1980" max="2010" step="1" inputmode="numeric"><span class="unit">년</span></div>
+          <p class="hint">2026년 신청은 1991~2007년생</p>
+        </div>
+        <div class="field">
+          <label for="yrRent">한 달 월세</label>
+          <div class="input-unit"><input id="yrRent" type="number" value="35" min="0" step="1" inputmode="numeric"><span class="unit">만원</span></div>
+          <p class="hint">관리비·보증금 제외, 순수 월 차임</p>
+        </div>
+      </div>
+
+      <label class="check"><input type="checkbox" id="yrApart" checked> 부모와 따로 살고 주민등록이 분리되어 있습니다</label>
+      <label class="check"><input type="checkbox" id="yrNoHouse" checked> 본인과 세대원 모두 무주택입니다</label>
+
+      <h3 style="font-size:.95rem;margin:18px 0 10px">청년가구 (본인 기준)</h3>
+      <div class="grid3">
+        <div class="field">
+          <label for="yrYSize">가구원 수</label>
+          <select id="yrYSize">
+            <option value="1">1인</option>
+            <option value="2">2인</option>
+            <option value="3">3인</option>
+            <option value="4">4인</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="yrYIncome">월 소득</label>
+          <div class="input-unit"><input id="yrYIncome" type="number" value="200" min="0" step="10" inputmode="numeric"><span class="unit">만원</span></div>
+          <p class="hint">세전 근로·사업소득</p>
+        </div>
+        <div class="field">
+          <label for="yrYAssets">재산</label>
+          <div class="input-unit"><input id="yrYAssets" type="number" value="1000" min="0" step="100" inputmode="numeric"><span class="unit">만원</span></div>
+          <p class="hint">일반재산+자동차−부채</p>
+        </div>
+      </div>
+
+      <label class="check"><input type="checkbox" id="yrExempt"> 만 30세 이상이거나 혼인(이혼 포함)·미혼부모입니다 (원가구 심사 면제)</label>
+
+      <div id="yrParentWrap">
+        <h3 style="font-size:.95rem;margin:18px 0 10px">원가구 (부모 포함)</h3>
+        <div class="grid3">
+          <div class="field">
+            <label for="yrPSize">가구원 수</label>
+            <select id="yrPSize">
+              <option value="2">2인</option>
+              <option value="3" selected>3인</option>
+              <option value="4">4인</option>
+              <option value="5">5인</option>
+              <option value="6">6인</option>
+              <option value="7">7인</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="yrPIncome">월 소득</label>
+            <div class="input-unit"><input id="yrPIncome" type="number" value="500" min="0" step="10" inputmode="numeric"><span class="unit">만원</span></div>
+            <p class="hint">부모 포함 합산</p>
+          </div>
+          <div class="field">
+            <label for="yrPAssets">재산</label>
+            <div class="input-unit"><input id="yrPAssets" type="number" value="30000" min="0" step="1000" inputmode="numeric"><span class="unit">만원</span></div>
+            <p class="hint">4억 7,000만원 이하</p>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn" type="submit">자격·지원액 확인하기</button>
+    </form>
+
+    <div class="result" id="yrResult" aria-live="polite" hidden></div>
+  </section>
+
+  <div class="ad-slot" aria-hidden="true">광고 영역</div>
+
+  <section class="card">
+    <h2>2026년 기준 중위소득 (판정 기준)</h2>
+    <div class="table-scroll">
+      <table class="rows">
+        <thead><tr><th>가구원 수</th><th style="text-align:right">중위 60%<br>(청년가구)</th><th style="text-align:right">중위 100%<br>(원가구)</th></tr></thead>
+        <tbody>
+          <tr><td>1인</td><td class="num">1,538,543원</td><td class="num">2,564,238원</td></tr>
+          <tr><td>2인</td><td class="num">2,519,575원</td><td class="num">4,199,292원</td></tr>
+          <tr><td>3인</td><td class="num">3,215,422원</td><td class="num">5,359,036원</td></tr>
+          <tr><td>4인</td><td class="num">3,896,843원</td><td class="num">6,494,738원</td></tr>
+          <tr><td>5인</td><td class="num">4,534,031원</td><td class="num">7,556,719원</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin:10px 0 0">보건복지부 고시 제2025-135호(2026년 기준 중위소득)의 60%·100% 금액입니다.</p>
+  </section>
+
+  <section class="card explain">
+    <h2>청년월세 지원, 2026년에 이렇게 바뀌었습니다</h2>
+    <p>청년월세 지원사업은 2026년부터 한시사업에서 계속사업으로 바뀌어 매년 신규 신청자를 모집합니다. 2026년 접수는 3월 30일~5월 29일이었고, 계획 6만명보다 많은 9만 3천명이 선정되었습니다. 부모와 따로 사는 만 19~34세(1991~2007년생) 무주택 청년이 대상이며, 청년가구 소득이 기준 중위소득 60% 이하이고 재산이 1억 2,200만원 이하여야 합니다.</p>
+    <p>부모를 포함한 원가구는 중위소득 100% 이하, 재산 4억 7,000만원 이하여야 하지만 만 30세 이상이거나 혼인·미혼부모라면 원가구 심사를 받지 않습니다. 지원액은 실제 월세 범위에서 월 최대 20만원, 최장 24개월·생애 1회 480만원입니다. 소득은 근로·사업소득 30%를 공제한 소득평가액 기준입니다.</p>
+    <p>요건을 충족해도 인원이 차면 소득·재산이 낮은 순으로 선정됩니다. 2027년 소득기준 완화(중위 60%→100%)는 정부 계획 단계라 반영하지 않았습니다.</p>
+  </section>
+
+  <section class="card sources">
+    <h2>공식 출처</h2>
+    <ol>
+      <li>국토교통부 「청년들에 2년간 월세 최대 20만 원 지원…30일부터 접수」(2026.3.18.) — <a href="https://www.gov.kr/portal/ntnadmNews/4683548" rel="noopener nofollow" target="_blank">gov.kr</a></li>
+      <li>복지로 「2026년 청년월세 지원 신청 안내」(2026.3.24.) — <a href="https://blog.bokjiro.go.kr/1828" rel="noopener nofollow" target="_blank">blog.bokjiro.go.kr</a></li>
+      <li>기획예산처 「제16차 재정집행 점검회의」(2026.10.20.) — 청년월세 지원사업 약 9만 3천명 선정 보도 — <a href="https://www.newspim.com/news/view/20261020000820" rel="noopener nofollow" target="_blank">newspim.com</a></li>
+      <li>보건복지부 고시 제2025-135호 「2026년 기준 중위소득 및 생계·의료급여 선정기준」</li>
+      <li>마이홈포털(myhome.go.kr) 청년월세 지원 안내</li>
+    </ol>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><strong>2026 제도 계산기</strong> — 정부 기관이 아니며 신청을 대신하지 않습니다.</p>
+    <p>계산 결과는 공개된 공식 기준으로 만든 참고값입니다. 실제 소득·재산은 건강보험료와 공적자료로 심사되며, 모집 인원과 지역에 따라 선정 결과가 달라집니다. 신청 전 복지로 모의계산과 거주지 행정복지센터 안내를 확인하세요.</p>
+    <p>모든 계산은 이용자의 브라우저 안에서만 이루어지며 입력값을 서버로 보내거나 저장하지 않습니다.</p>
+    <nav aria-label="바닥글 링크">
+      <a href="../../">홈</a>
+      <a href="../youth-savings/">청년미래적금</a>
+      <a href="../child-allowance/">아동수당</a>
+      <a href="../parental-leave/">육아휴직급여</a>
+      <a href="../insurance/">4대보험료</a>
+    </nav>
+  </div>
+</footer>
+<script src="../../assets/core.js"></script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
