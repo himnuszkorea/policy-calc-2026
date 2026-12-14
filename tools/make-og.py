@@ -75,32 +75,33 @@ y += 78
 
 # 제목
 f_title = font(96)
-draw.text((MARGIN, y), "2026 제도 계산기", font=f_title, fill=(255, 255, 255, 255), stroke_width=1)
+draw.text((MARGIN, y), "2027 제도 계산기", font=f_title, fill=(255, 255, 255, 255), stroke_width=1)
 y += 128
 
 # 부제
 f_sub = font(40)
-draw.text((MARGIN, y), "달라지는 제도, 공식 수치로 바로 계산", font=f_sub, fill=(178, 200, 240, 255))
+draw.text((MARGIN, y), "2027년 달라지는 제도, 공식 수치로 바로 계산", font=f_sub, fill=(178, 200, 240, 255))
 y += 76
 
-# 계산기 칩
-chips = ["청년미래적금", "아동수당", "육아휴직급여", "청년월세", "4대보험료"]
-f_chip = font(30)
+# 계산기 칩 (8종)
+chips = ["아이맞이지원금·아동기본수당", "2027 최저임금", "우리아이자립펀드", "청년미래적금",
+         "아동수당", "육아휴직급여", "청년월세", "4대보험료"]
+f_chip = font(28)
 cx, cy = MARGIN, y + 6
 for name in chips:
     w = text_w(draw, name, f_chip)
     box_w = w + 40
     if cx + box_w > W - 90:      # 넘치면 다음 줄로
         cx, cy = MARGIN, cy + 62
-    draw.rounded_rectangle([cx, cy, cx + box_w, cy + 52], radius=14, fill=(255, 255, 255, 30),
+    draw.rounded_rectangle([cx, cy, cx + box_w, cy + 50], radius=14, fill=(255, 255, 255, 30),
                            outline=(120, 160, 230, 120), width=1)
-    draw.text((cx + 20, cy + 9), name, font=f_chip, fill=(226, 236, 255, 255))
-    cx += box_w + 14
+    draw.text((cx + 18, cy + 9), name, font=f_chip, fill=(226, 236, 255, 255))
+    cx += box_w + 12
 
-# 하단 — 2027 개편 확정
+# 하단 — 2027 신설·개편
 f_foot = font(28)
-foot = "2027년 개편 확정 반영 · 기준일 2026.12.14"
-draw.text((MARGIN, H - 78), foot, font=f_foot, fill=(150, 176, 220, 255))
+foot = "2027.7 아이맞이지원금·아동기본수당 시행 · 2027 하반기 자립펀드 · 기준일 2026.12.14"
+draw.text((MARGIN, H - 70), foot, font=f_foot, fill=(150, 176, 220, 255))
 
 img.save(OUT, "PNG", optimize=True)
 print(f"저장: {OUT} ({OUT.stat().st_size / 1024:.1f} KB, {W}×{H})")

@@ -22,7 +22,7 @@ import shutil
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DEFAULT_SITE_URL = "https://policy-calc-2026.vercel.app"
+DEFAULT_SITE_URL = "https://policy-calc-2027.vercel.app"
 SITE_URL = (os.environ.get("SITE_URL") or DEFAULT_SITE_URL).rstrip("/")
 TODAY = "2026-12-14"
 
@@ -30,9 +30,12 @@ PAGES = [
     ("/", "index.html", "1.0"),
     ("/calc/youth-savings/", "calc/youth-savings/index.html", "0.9"),
     ("/calc/child-allowance/", "calc/child-allowance/index.html", "0.9"),
-    ("/calc/parental-leave/", "calc/parental-leave/index.html", "0.9"),
+    ("/calc/child-birth/", "calc/child-birth/index.html", "1.0"),
+    ("/calc/parental-leave/", "calc/parental-leave/index.html", "0.8"),
     ("/calc/youth-rent/", "calc/youth-rent/index.html", "0.9"),
     ("/calc/insurance/", "calc/insurance/index.html", "0.8"),
+    ("/calc/minimum-wage/", "calc/minimum-wage/index.html", "1.0"),
+    ("/calc/child-fund/", "calc/child-fund/index.html", "0.9"),
     ("/privacy/", "privacy/index.html", "0.3"),
 ]
 

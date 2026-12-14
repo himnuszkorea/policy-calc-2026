@@ -1,6 +1,7 @@
 /*
- * 2026 제도 계산기 — 계산 핵심 (순수 함수, DOM 의존 없음)
+ * 2027 제도 계산기 — 계산 핵심 (순수 함수, DOM 의존 없음)
  * 브라우저에서는 window.PolicyCalc2026, Node에서는 module.exports 로 쓴다.
+ * (전역 이름은 기존 페이지·테스트와의 호환을 위해 PolicyCalc2026 을 그대로 쓴다.)
  * 모든 기준값에는 근거(공식 출처)를 주석으로 붙였다. 기준일: 2026-12-14
  */
 (function (root, factory) {
@@ -10,17 +11,28 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var YEAR = 2026;
+  var YEAR = 2027;
+  var PREV_YEAR = 2026;
   var WON = function (n) { return Math.round(n); };
 
-  /* ── 2026년 기준 중위소득 (보건복지부 고시 제2025-135호, 2026.1.1. 시행) ── */
-  var MEDIAN_2026 = { 1: 2564238, 2: 4199292, 3: 5359036, 4: 6494738, 5: 7556719, 6: 8555952, 7: 9515150 };
-  var MEDIAN_STEP = 959198; /* 8인 이상 1인 증가분 */
+  /* ── 2027년 기준 중위소득 (보건복지부고시 제2026-157호, 2027.1.1. 시행, 2026년 대비 +6.70%) ── */
+  var MEDIAN_2027 = { 1: 2736042, 2: 4480645, 3: 5718091, 4: 6929885, 5: 8063019, 6: 9129201, 7: 10152665 };
+  var MEDIAN_STEP_2027 = 1023464; /* 8인 이상 1인 증가분 */
 
-  function medianIncome(size) {
+  /* ── 2026년 기준 중위소득 (보건복지부 고시 제2025-135호, 2026.1.1. 시행) — 연도를 지정하면 계속 쓴다 ── */
+  var MEDIAN_2026 = { 1: 2564238, 2: 4199292, 3: 5359036, 4: 6494738, 5: 7556719, 6: 8555952, 7: 9515150 };
+  var MEDIAN_STEP_2026 = 959198; /* 8인 이상 1인 증가분 */
+
+  /* 기본은 2027년 기준. medianIncome(크기, 2026) 처럼 연도를 지정하면 2026년 기준을 돌려준다. */
+  function medianIncome(size, year) {
     var n = Math.max(1, Math.min(20, Math.floor(size || 1)));
-    if (n <= 7) return MEDIAN_2026[n];
-    return MEDIAN_2026[7] + (n - 7) * MEDIAN_STEP;
+    var y = Number(year || YEAR);
+    if (y <= 2026) {
+      if (n <= 7) return MEDIAN_2026[n];
+      return MEDIAN_2026[7] + (n - 7) * MEDIAN_STEP_2026;
+    }
+    if (n <= 7) return MEDIAN_2027[n];
+    return MEDIAN_2027[7] + (n - 7) * MEDIAN_STEP_2027;
   }
 
   /* ══════════════════════════════════════════════════════════
@@ -58,8 +70,9 @@
 
   function youthSavings(o) {
     o = o || {};
-    var regime = o.regime === '2027' ? '2027' : '2026';      /* 2026 = 1·2차 모집 기준, 2027 = 개편 확정 기준 */
+    var regime = o.regime === '2026' ? '2026' : '2027';      /* 2027 = 개편 확정 기준(기본), 2026 = 1·2차 모집 기준 */
     var isNext = regime === '2027';
+    var baseYear = isNext ? 2027 : 2026;                      /* 가구 소득 기준 중위소득 연도 */
     var age = Number(o.age || 0);
     var military = Math.min(6, Math.max(0, Number(o.militaryYears || 0)));
     var effAge = age - military;
@@ -73,7 +86,7 @@
     var rate = Number(o.monthlyDeposit || 0);
     var annualRate = Number(o.annualRate || 0) / 100;
 
-    var householdPct = houseIncome > 0 ? houseIncome / medianIncome(houseSize) : null;
+    var householdPct = houseIncome > 0 ? houseIncome / medianIncome(houseSize, baseYear) : null;
     var checks = [];
 
     var eligibleAge = effAge >= 19 && effAge <= 34;
@@ -117,7 +130,7 @@
         : householdPct === null
         ? '가구 월소득을 입력하면 중위소득 ' + pctText(houseCap) + ' 기준을 확인합니다'
         : '중위소득 ' + (householdPct * 100).toFixed(1) + '% — 기준 ' + pctText(houseCap) +
-          ' (월 ' + comma(Math.round(medianIncome(houseSize) * houseCap)) + '원 이하)' + (dual ? ' · 맞벌이 2인가구' : '')
+          ' (월 ' + comma(Math.round(medianIncome(houseSize, baseYear) * houseCap)) + '원 이하)' + (dual ? ' · 맞벌이 2인가구' : '')
     });
 
     /* 기여금 비율 판정 */
@@ -233,13 +246,14 @@
   }
 
   /* ══════════════════════════════════════════════════════════
-   * 2. 아동수당 (2026 개정)
+   * 2. 아동수당 (2027 기준 · 만 10세 미만)
    * 근거: 아동수당법(법률 제21489호, 2026.3.20. 공포) · 시행령(2026.3.27. 시행)
    *       보건복지부 보도자료 2026-03-01 / 2026-04-23 / 정책브리핑 2026-03-30
-   *  - 2026년 지급 대상: 만 9세 미만(2017년생은 2026~2029년 계속 지급 특례)
+   *  - 2027년 지급 대상: 만 10세 미만(2018년생 이후, 2017년생은 2026~2029년 계속 지급 특례)
+   *  - 2026년 지급 대상은 만 9세 미만 — o.year = 2026 으로 계산
    *  - 기본 월 10만원 + 지역 추가: 비수도권 5천원, 인구감소지역 우대 1만원, 특별 2만원
    *  - 인구감소지역에서 지역사랑상품권으로 받으면 월 1만원 추가
-   *  - 1월분부터 소급 적용, 4월 지급분부터 반영
+   *  - 2030년 만 13세 미만까지 매년 한 살씩 확대
    * ══════════════════════════════════════════════════════════ */
   var CA = {
     base: 100000,
@@ -250,33 +264,44 @@
       special: { add: 20000, name: '인구감소지역(특별)', monthly: 120000 }
     },
     voucherAdd: 10000,
-    minBirthYear: 2017 /* 2026년 기준 지급 대상 출생연도 하한(2017년생 특례 포함) */
+    ageLimit: { 2026: 9, 2027: 10 },          /* 연도별 지급 연령 상한(만 나이 미만) */
+    specialYears: [2017]                       /* 2017년생 특례: 2026~2029년 계속 지급 */
   };
 
   function childAllowance(o) {
     o = o || {};
+    var year = Number(o.year || 0) === 2026 ? 2026 : 2027;
+    var ageLimit = CA.ageLimit[year];
+    var minBirthYear = year - (ageLimit - 1);   /* 2027년: 2018년생부터, 2026년: 2017년생부터 */
     var birthYear = Number(o.birthYear || 0);
     var region = CA.region[o.region] ? o.region : 'metro';
     var count = Math.max(1, Math.min(10, Number(o.count || 1)));
     var voucher = !!o.voucher && (region === 'pref' || region === 'special');
 
-    var eligible = birthYear >= CA.minBirthYear && birthYear <= YEAR;
-    var age = YEAR - birthYear;
+    var special = CA.specialYears.indexOf(birthYear) >= 0;
+    var eligible = (birthYear >= minBirthYear && birthYear <= year) || special;
+    var age = year - birthYear;
     var perChild = CA.base + CA.region[region].add + (voucher ? CA.voucherAdd : 0);
     var monthly = eligible ? perChild * count : 0;
 
     var notes = [];
     if (!eligible) {
-      if (birthYear > YEAR) notes.push('출생연도를 다시 확인해 주세요.');
-      else notes.push('2016년 이전 출생 아동은 2026년 지급 대상이 아닙니다(2026년 만 9세 미만).');
-    } else if (birthYear === 2017) {
+      if (birthYear > year) notes.push('출생연도를 다시 확인해 주세요.');
+      else notes.push('만 ' + age + '세 — ' + year + '년에는 만 ' + ageLimit + '세 미만 아동이 지급 대상입니다(2017년생 특례 제외).');
+    } else if (special && birthYear < minBirthYear) {
       notes.push('2017년생은 나이와 관계없이 2026~2029년 1~12월분을 계속 받는 특례 대상입니다.');
     }
-    if (voucher) notes.push('지역사랑상품권 추가 1만원은 지자체 조례·의견수렴을 거쳐 2026년 하반기부터 시행 중입니다(지역별 확인 필요).');
+    if (voucher) notes.push('지역사랑상품권 추가 1만원은 지자체 조례·의견수렴을 거쳐 시행 중입니다(지역별 확인 필요, 2027년 시행 여부도 조례에 따름).');
+    if (year === 2027) {
+      notes.push('2027년 7월부터 2027년 출생아에게는 아동기본수당(13세 미만, 월 20만원~)이 새로 지급됩니다. 기존 아동수당과의 중복·전환 방식은 시행령에서 확정됩니다.');
+    }
 
     return {
-      year: YEAR,
+      year: year,
+      ageLimit: ageLimit,
+      minBirthYear: minBirthYear,
       eligible: eligible,
+      special: special,
       age: age,
       birthYear: birthYear,
       region: region,
@@ -295,14 +320,15 @@
   }
 
   /* ══════════════════════════════════════════════════════════
-   * 3. 육아휴직급여 · 육아기 근로시간 단축급여 (2026)
+   * 3. 육아휴직급여 · 육아기 근로시간 단축급여 (2027 기준)
    * 근거: 고용보험법 시행령 제95조·제95조의3(시행 2026.9.18.)
    *  - 1~3개월 통상임금 100% 상한 250만원, 4~6개월 100% 상한 200만원,
-   *    7개월~ 80% 상한 160만원, 하한 70만원
+   *    7개월~ 80% 상한 160만원, 하한 70만원 — 2027년도 같은 기준 유지(2025년 개편분)
    *  - 부모 함께 육아휴직제(6+6): 250·250·300·350·400·450만원(부모 공통 사용 개월까지)
    *  - 한부모: 첫 3개월 상한 300만원
    *  - 육아기 근로시간 단축: 최초 10시간분 100%(상한 250만), 나머지 80%(상한 160만),
    *    월 상한 1,225,000원 (고용노동부 1350 안내, 2026.1.1. 시행)
+   *  - 2027년 예산안: 특수형태근로종사자·프리랜서·1인 자영업자 육아수당 월 150만원 추진(별도 제도)
    * ══════════════════════════════════════════════════════════ */
   var PL = {
     cap1: 2500000, cap2: 2000000, cap3: 1600000, floor: 700000,
@@ -368,7 +394,8 @@
       average: WON(total / months),
       notes: [
         '통상임금은 휴직 시작일 기준 월 통상임금(기본급+고정수당)입니다. 성과급·연장수당은 대체로 빠집니다.',
-        '급여는 소득세가 비과세이며, 매월 신청하면 전액 지급됩니다(2025년부터 사후지급금 폐지).'
+        '급여는 소득세가 비과세이며, 매월 신청하면 전액 지급됩니다(2025년부터 사후지급금 폐지).',
+        '2027년 예산안에는 특수형태근로종사자·프리랜서·1인 자영업자에게 육아수당 월 150만원을 지급하는 방안이 담겨 있습니다. 국회 확정·시행 시기·신청 방법은 공고 전이고, 위 금액(고용보험 육아휴직급여)과는 별개 제도입니다.'
       ]
     };
   }
@@ -401,10 +428,12 @@
   }
 
   /* ══════════════════════════════════════════════════════════
-   * 4. 청년월세 지원 (2026 계속사업 전환)
+   * 4. 청년월세 지원 (2027 모집 기준, o.year=2026 이면 2026 기준)
    * 근거: 국토교통부 보도자료 2026-03-18 · 복지로 안내 2026-03-24
-   *  - 2026년 신청: 3.30.~5.29., 19~34세(1991~2007년생), 부모와 별도 거주 무주택
-   *  - 청년가구 중위 60% 이하·재산 1억 2,200만원 이하
+   *       2027년 예산 국회 확정(2026-12-02) — 군 복무 기간만큼 연령 상한 연장
+   *  - 2027년 모집: 만 18~34세 + 군 복무 최대 3년 → 최대 만 37세(사업안 기준)
+   *    2026년 모집: 만 19~34세(1991~2007년생)
+   *  - 청년가구 중위 60% 이하·재산 1억 2,200만원 이하 (2027년 기준 중위소득 적용)
    *  - 원가구 중위 100% 이하·재산 4억 7,000만원 이하 (30세 이상·혼인·미혼부모는 면제)
    *  - 월 최대 20만원 × 24개월 = 최대 480만원, 생애 1회
    *  - 소득은 소득평가액(근로·사업소득 30% 공제) 기준
@@ -413,16 +442,20 @@
     youthPct: 0.6, parentPct: 1.0,
     youthAssets: 122000000, parentAssets: 470000000,
     monthly: 200000, months: 24, total: 4800000,
-    birthFrom: 1991, birthTo: 2007,
-    /* 2027년 모집: 2026-12-02 국회 본회의 확정 예산에 군 복무 기간만큼 연령 상한 연장 반영
-     * (사업안 기준 18~34세 + 군 복무 최대 3년 → 최대 만 37세. 세부 기준은 2027년 모집공고에서 확정) */
+    age2026: { from: 19, to: 34, militaryMax: 0 },
+    /* 2027년 모집: 사업안 18~34세 + 군 복무 최대 3년 → 최대 만 37세(모집공고에서 확정) */
     age2027: { from: 18, to: 34, militaryMax: 3 }
   };
 
   function youthRent(o) {
     o = o || {};
+    var year = Number(o.year || 0) === 2026 ? 2026 : 2027;
+    var rule = year === 2026 ? YR.age2026 : YR.age2027;
     var birthYear = Number(o.birthYear || 0);
-    var age = YEAR - birthYear;
+    var age = year - birthYear;
+    var military = Math.min(rule.militaryMax, Math.max(0, Math.floor(Number(o.militaryYears || 0))));
+    var effAge = age - military;
+    var ageOk = effAge >= rule.from && effAge <= rule.to;
     var youthSize = Math.max(1, Number(o.youthSize || 1));
     var youthIncome = Math.max(0, Number(o.youthIncome || 0));
     var youthAssets = Math.max(0, Number(o.youthAssets || 0));
@@ -436,12 +469,17 @@
 
     var youthEval = youthIncome * 0.7; /* 근로·사업소득 30% 공제 */
     var parentEval = parentIncome * 0.7;
-    var youthLimit = medianIncome(youthSize) * YR.youthPct;
-    var parentLimit = medianIncome(parentSize) * YR.parentPct;
+    var youthLimit = medianIncome(youthSize, year) * YR.youthPct;
+    var parentLimit = medianIncome(parentSize, year) * YR.parentPct;
+
+    var ageDetail = year === 2027
+      ? '만 ' + age + '세' + (military ? ' (군 복무 ' + military + '년 반영 → 만 ' + effAge + '세)' : '') +
+        (ageOk ? ' — 2027년 모집은 만 18~34세, 군 복무 최대 3년 반영 시 최대 만 37세'
+               : ' — 만 18~34세(군 복무 최대 3년 반영 시 최대 만 37세)여야 신청할 수 있습니다')
+      : '만 ' + age + '세 — 2026년 신청은 1991~2007년생(19~34세)';
 
     var checks = [
-      { ok: birthYear >= YR.birthFrom && birthYear <= YR.birthTo, label: '나이', detail: '만 ' + age + '세 — 2026년 신청은 1991~2007년생(19~34세)' +
-        (birthYear >= YR.birthFrom && birthYear <= YR.birthTo ? '' : ' · 2027년 모집부터는 군 복무 기간만큼 상한이 늘어 최대 만 37세까지 신청할 수 있습니다(최대 3년, 모집공고에서 확정)') },
+      { ok: ageOk, label: '나이', detail: ageDetail },
       { ok: apart, label: '거주', detail: apart ? '부모와 별도 거주(주민등록 분리) 확인' : '부모와 별도 거주해야 신청할 수 있습니다' },
       { ok: noHouse, label: '무주택', detail: noHouse ? '무주택 요건 충족' : '무주택이어야 신청할 수 있습니다' },
       { ok: youthEval <= youthLimit + 1e-9, label: '청년가구 소득', detail: '소득평가액 ' + comma(Math.round(youthEval)) + '원(30% 공제 반영) — 기준 ' + comma(Math.round(youthLimit)) + '원(중위 60%)' },
@@ -457,10 +495,13 @@
     var total = monthly * YR.months;
 
     return {
-      year: YEAR,
+      year: year,
       passed: passed,
       checks: checks,
       exempt: exempt,
+      age: age,
+      militaryYears: military,
+      effectiveAge: effAge,
       youthEval: WON(youthEval),
       youthLimit: WON(youthLimit),
       parentEval: WON(parentEval),
@@ -473,8 +514,15 @@
       notes: [
         '소득은 건강보험료 기준 소득평가액으로 심사하므로 위 계산은 근로·사업소득 30% 공제만 반영한 근사치입니다.',
         '요건을 충족해도 모집 인원이 차면 소득·재산이 낮은 순으로 선정됩니다.',
-        '2027년 모집부터는 2026년 12월 2일 국회 확정 예산에 따라 군 복무 기간만큼 지원 연령 상한이 늘어납니다(사업안 기준 18~34세 + 군 복무 최대 3년 → 최대 만 37세).',
-        '2027년 소득기준은 1인 가구 월 274만원(중위 100%) 이하로 올리는 방향이 확정 예산에 반영됐고, 소득공제 폐지·원가구 140% 같은 세부 기준은 모집공고에서 확정됩니다.'
+        year === 2027
+          ? '2027년 모집부터는 2026년 12월 2일 국회 확정 예산에 따라 군 복무 기간만큼 지원 연령 상한이 늘어납니다(사업안 기준 18~34세 + 군 복무 최대 3년 → 최대 만 37세). 나이에서 군 복무 연수를 빼서 판정했습니다.'
+          : '2027년 모집부터는 2026년 12월 2일 국회 확정 예산에 따라 군 복무 기간만큼 지원 연령 상한이 늘어납니다(사업안 기준 18~34세 + 군 복무 최대 3년 → 최대 만 37세).',
+        year === 2027
+          ? '2027년 소득기준은 2027년 기준 중위소득을 적용했습니다(1인 가구 중위 60% = 1,641,625원, 100% = 2,736,042원). 2027년 사업안의 소득공제 폐지·원가구 140%는 확정되지 않아 2026년 방식을 유지했습니다.'
+          : '2027년 소득기준은 1인 가구 월 274만원(중위 100%) 이하로 올리는 방향이 확정 예산에 반영됐고, 소득공제 폐지·원가구 140% 같은 세부 기준은 모집공고에서 확정됩니다.',
+        year === 2027
+          ? '2027년 청년가구 재산 기준(1억 2,200만원)·원가구 재산 기준(4억 7,000만원)은 모집공고 전이라 2026년 값을 그대로 적용했습니다.'
+          : '2027년 청년가구 재산 기준은 모집공고에서 확정됩니다.'
       ]
     };
   }
@@ -526,6 +574,306 @@
       diffPrev: a.total - b.total,
       diffNext: c.total - a.total,
       diffNextRate: a.total ? (c.total - a.total) / a.total : 0
+    };
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 6. 아이맞이지원금 · 아동기본수당 (2027.7 시행 신설)
+   * 근거: 보건복지부 보도자료 2026-12-03 — 12.2. 국회 예산 확정,
+   *       2027.7. 시행 · 2027.1.1. 이후 출생아부터 소급 적용
+   *  - 아이맞이지원금(출생 1회): 첫째 1,000만 · 둘째 1,200만 · 셋째 이상 1,500만원
+   *    + 지방우대지역 500만원 추가(1,500만·1,700만·2,000만원), 분기별 4회 분할
+   *  - 아동기본수당(13세 미만): 기본 월 20만원(현금 10만 + 지역사랑상품권 등 10만),
+   *    지방우대지역 월 30만원(현금 15만 + 상품권 등 15만)
+   *  - 0~1세 가정보육 시 월 30만원 현금 추가(24개월)
+   *  - 2027년 1~6월 출생아는 기존 제도(첫만남이용권·부모급여·아동수당)를 먼저 받고
+   *    7월 시행 후 차액을 정산받는 구조
+   * ══════════════════════════════════════════════════════════ */
+  var CB = {
+    fundBase: { first: 10000000, second: 12000000, third: 15000000 },
+    fundPrefAdd: 5000000,
+    installments: 4,
+    allowance: {
+      standard: { name: '일반지역', cash: 100000, voucher: 100000 },
+      pref: { name: '지방우대지역', cash: 150000, voucher: 150000 }
+    },
+    homeCareAdd: 300000,
+    homeCareMonths: 24,
+    childMonths: 156 /* 13세 미만 = 156개월 */
+  };
+
+  function childBirth(o) {
+    o = o || {};
+    var order = CB.fundBase[o.order] ? o.order : 'first';
+    var area = CB.allowance[o.area] ? o.area : 'standard';
+    var timing = o.timing === 'h1' ? 'h1' : 'h2';   /* h1 = 2027년 1~6월 출생, h2 = 2027년 7월 이후 출생 */
+    var homeCare = !!o.homeCare;
+
+    var orderName = order === 'first' ? '첫째' : order === 'second' ? '둘째' : '셋째 이상';
+    var al = CB.allowance[area];
+
+    var fundBase = CB.fundBase[order];
+    var prefAdd = area === 'pref' ? CB.fundPrefAdd : 0;
+    var fundTotal = fundBase + prefAdd;
+    var perInstallment = WON(fundTotal / CB.installments);
+
+    var homeCareAdd = homeCare ? CB.homeCareAdd : 0;
+    var monthlyCash = al.cash + homeCareAdd;
+    var monthly = al.cash + al.voucher + homeCareAdd;
+    var total13 = (al.cash + al.voucher) * CB.childMonths + homeCareAdd * CB.homeCareMonths;
+
+    var schedule = [];
+    for (var i = 1; i <= CB.installments; i++) {
+      schedule.push({
+        round: i,
+        amount: perInstallment,
+        when: timing === 'h2'
+          ? '출생 후 ' + (i * 3) + '개월 이내'
+          : '2027년 7월 시행 후 정산 ' + i + '차(분기)'
+      });
+    }
+
+    var settle = {
+      needed: timing === 'h1',
+      title: timing === 'h1'
+        ? '2027년 1~6월 출생아 — 7월 이후 차액 정산'
+        : '2027년 7월 이후 출생아 — 신설 제도 직접 적용',
+      lines: timing === 'h1'
+        ? [
+          '2027년 1~6월 출생아는 시행 전이므로 첫만남이용권·부모급여·아동수당을 먼저 받습니다.',
+          '7월 시행 뒤 아이맞이지원금·아동기본수당으로 계산한 금액과 이미 받은 금액의 차액을 정산받습니다.',
+          '정산 신청 방법·지급 시점·차액 산정 방식은 2027년 상반기 시행령과 복지로 안내에서 확정됩니다.'
+        ]
+        : [
+          '2027년 7월 이후 출생아는 태어날 때부터 아이맞이지원금·아동기본수당이 적용됩니다.',
+          '아이맞이지원금은 분기별 4회로 나누어 지급되고, 아동기본수당은 매월 지급됩니다.',
+          '첫 신청은 출생신고 뒤 복지로 또는 읍면동 행정복지센터에서 합니다(세부 절차는 시행령에서 확정).'
+        ]
+    };
+
+    return {
+      year: YEAR,
+      order: order,
+      orderName: orderName,
+      area: area,
+      areaName: al.name,
+      timing: timing,
+      homeCare: homeCare,
+      fund: {
+        base: fundBase,
+        prefAdd: prefAdd,
+        total: fundTotal,
+        perInstallment: perInstallment,
+        installments: CB.installments,
+        schedule: schedule
+      },
+      allowance: {
+        cash: al.cash,
+        voucher: al.voucher,
+        homeCareAdd: homeCareAdd,
+        monthly: monthly,
+        annual: monthly * 12,
+        total13: total13,
+        months: CB.childMonths,
+        homeCareMonths: homeCare ? CB.homeCareMonths : 0
+      },
+      settle: settle,
+      notes: [
+        '지방우대지역의 범위와 세부 고시(아이맞이지원금 500만원 추가·아동기본수당 월 10만원 추가)는 아직 공고 전입니다.',
+        '시행 법령(아동기본수당법) 개정과 2026년 이전 출생아의 전환 시기는 확정되지 않았습니다. 이 계산기는 2027년 출생아 기준입니다.',
+        '아동기본수당과 기존 아동수당의 관계(중복 지급·전환)는 시행령에서 정해집니다. 13세 미만 아동에게 지급됩니다.',
+        '지역사랑상품권 등 10만원은 지자체 지급 수단에 따라 달라질 수 있습니다(현금 지급 비중은 고시로 확정).',
+        '아이맞이지원금은 소득·재산 심사 없이 출생 순위와 거주 지역으로만 정해집니다(계산에 소득 항목이 없는 이유입니다).',
+        '13세까지 총액은 물가상승·제도 변경을 반영하지 않은 단순 합계입니다.'
+      ]
+    };
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 7. 2027 최저임금 · 주휴수당 · 예상 실수령액
+   * 근거: 고용노동부 고시 2027년 최저임금 시급 10,700원
+   *       (2026년 10,320원 대비 +380원, +3.7%)
+   *  - 주휴수당: 주 15시간 이상 근로 시 (주근로시간/40)×8시간, 최대 8시간
+   *  - 월 환산: (주근로시간 + 주휴시간) × 4.345주, 주 40시간이면 209시간
+   *  - 4대보험 근로자 부담: 국민연금 5.0% · 건보 3.595% · 장기요양 건보료의 13.90% · 고용 0.9%
+   *    (소득세·지방소득세는 계산하지 않음)
+   * ══════════════════════════════════════════════════════════ */
+  var MW = {
+    hourly: { 2027: 10700, 2026: 10320 },
+    minWeeklyHours: 15,
+    weeksPerMonth: 4.345
+  };
+
+  function minimumWage(o) {
+    o = o || {};
+    var hourly = Math.max(0, Number(o.hourly || MW.hourly[YEAR]));
+    var dailyHours = Math.min(12, Math.max(1, Number(o.dailyHours || 8)));
+    var weeklyDays = Math.min(7, Math.max(1, Number(o.weeklyDays || 5)));
+    var weeklyHours = dailyHours * weeklyDays;
+    var holidayEligible = weeklyHours >= MW.minWeeklyHours;
+    var includeHoliday = holidayEligible && o.holidayPay !== false;
+    var holidayHours = includeHoliday ? Math.min(8, weeklyHours / 40 * 8) : 0;
+    var monthlyHours = Math.round((weeklyHours + holidayHours) * MW.weeksPerMonth);
+    var meal = Math.max(0, Number(o.monthlyMeal || 0));
+
+    var dailyPay = WON(hourly * dailyHours);
+    var weeklyPay = WON(hourly * weeklyHours);
+    var weeklyHolidayPay = WON(hourly * holidayHours);
+    var monthlyBase = WON(hourly * monthlyHours);
+    var gross = monthlyBase + meal;
+
+    var r = INS[YEAR];
+    var insBase = Math.min(Math.max(gross, r.pensionFloor), r.pensionCap);
+    var pension = WON(insBase * r.pension);
+    var health = WON(gross * r.health);
+    var ltc = WON(health * r.ltc);
+    var employ = WON(gross * r.employ);
+    var insuranceTotal = pension + health + ltc + employ;
+    var net = gross - insuranceTotal;
+
+    var prevMonthly = WON(MW.hourly[PREV_YEAR] * monthlyHours);
+
+    return {
+      year: YEAR,
+      hourly: hourly,
+      dailyHours: dailyHours,
+      weeklyDays: weeklyDays,
+      weeklyHours: weeklyHours,
+      holidayEligible: holidayEligible,
+      includeHoliday: includeHoliday,
+      holidayHours: holidayHours,
+      monthlyHours: monthlyHours,
+      dailyPay: dailyPay,
+      weeklyPay: weeklyPay,
+      weeklyHolidayPay: weeklyHolidayPay,
+      monthlyBase: monthlyBase,
+      meal: meal,
+      gross: gross,
+      insurance: { pension: pension, health: health, ltc: ltc, employ: employ, total: insuranceTotal },
+      net: net,
+      prevYear: PREV_YEAR,
+      prevHourly: MW.hourly[PREV_YEAR],
+      prevMonthly: prevMonthly,
+      diff: monthlyBase - prevMonthly,
+      diffRate: prevMonthly ? (monthlyBase - prevMonthly) / prevMonthly : 0,
+      notes: [
+        '주 15시간 미만 근로자는 주휴수당이 발생하지 않습니다. 주휴시간은 주 근로시간에 비례해 최대 8시간입니다.',
+        '월 환산은 (주 근로시간 + 주휴시간) × 4.345주로 계산합니다. 주 40시간이면 209시간이 적용됩니다.',
+        '4대보험료는 2027년 근로자 부담 요율로 계산했고, 소득세·지방소득세는 넣지 않았습니다(부양가족·공제에 따라 달라짐).',
+        '비과세 식대는 근로소득세에서는 빠지지만 4대보험료 산정 보수에는 포함됩니다. 식대 월 20만원까지가 비과세입니다.',
+        '최저임금은 사업장 규모·업종과 관계없이 모든 근로자에게 같은 금액이 적용되며, 수습 3개월 이내(1년 이상 계약)는 10% 감액할 수 있습니다.'
+      ]
+    };
+  }
+
+  /* ══════════════════════════════════════════════════════════
+   * 8. 우리아이자립펀드 (2027년 하반기 출시 예정)
+   * 근거: 금융위원회 2026-12-08·12-09 카드뉴스·보도자료, 예산 1,465억원 편성
+   *  - 2026년 9월 이후 출생 & 중위 50% 이하: 정부 정액 연 120만원(부모 납입 0원이어도 지급)
+   *  - 2026년 9월 이후 출생 & 중위 50% 초과~100% 이하: 1:2 매칭(부모 연 50만 → 정부 최대 100만)
+   *  - 2026년 9월 이후 출생 & 중위 100% 초과~150% 이하: 1:1 매칭(부모 연 100만 → 정부 최대 100만)
+   *  - 중위 150% 초과 또는 2026년 8월 이전 출생: 재정지원 없음, 이자·배당 비과세만
+   *  - 만 18세까지 적립, 비과세(일반과세 15.4% 대비)
+   * ══════════════════════════════════════════════════════════ */
+  var CF = {
+    startYear: 2027,
+    flatAnnual: 1200000,
+    matchCap: 1000000,
+    limits: { low: 0.5, mid: 1.0, high: 1.5 },
+    gainTax: 0.154
+  };
+
+  function childFund(o) {
+    o = o || {};
+    var birthYear = Number(o.birthYear || 2026);
+    var birthMonth = Math.min(12, Math.max(1, Number(o.birthMonth || 9)));
+    var size = Math.max(1, Math.min(20, Number(o.householdSize || 3)));
+    var income = Math.max(0, Number(o.householdIncome || 0));
+    var deposit = Math.max(0, Number(o.annualDeposit || 0));
+    var rate = Math.max(0, Number(o.annualRate == null ? 5 : o.annualRate)) / 100;
+
+    var pct = income > 0 ? income / medianIncome(size, YEAR) : null;
+    var bornAfter = birthYear > 2026 || (birthYear === 2026 && birthMonth >= 9);
+
+    var tier = 'none';
+    if (bornAfter && pct !== null) {
+      if (pct <= CF.limits.low + 1e-9) tier = 'flat';
+      else if (pct <= CF.limits.mid + 1e-9) tier = 'match2';
+      else if (pct <= CF.limits.high + 1e-9) tier = 'match1';
+    } else if (bornAfter && pct === null) {
+      tier = 'unknown';
+    }
+
+    var govAnnual = 0;
+    if (tier === 'flat') govAnnual = CF.flatAnnual;
+    else if (tier === 'match2') govAnnual = Math.min(deposit * 2, CF.matchCap);
+    else if (tier === 'match1') govAnnual = Math.min(deposit, CF.matchCap);
+
+    var tierName = tier === 'flat' ? '정액 지원(연 120만원)'
+      : tier === 'match2' ? '1:2 매칭(최대 연 100만원)'
+      : tier === 'match1' ? '1:1 매칭(최대 연 100만원)'
+      : tier === 'unknown' ? '가구 소득 확인 필요'
+      : '재정지원 없음(비과세만)';
+
+    var ageNow = Math.max(0, YEAR - birthYear);
+    var years = Math.min(18, Math.max(0, 18 - ageNow));
+    var yearly = deposit + govAnnual;
+
+    function annuity(c, n, r) {
+      if (n <= 0) return 0;
+      if (r <= 0) return c * n;
+      return c * (Math.pow(1 + r, n) - 1) / r;
+    }
+    var parentTotal = deposit * years;
+    var govTotal = govAnnual * years;
+    var principalTotal = parentTotal + govTotal;
+    var balance = annuity(yearly, years, rate);
+    var gains = balance - principalTotal;
+    var taxSaving = gains * CF.gainTax;
+
+    var byYear = [];
+    var marks = [1, 5, 10, 15, years];
+    for (var y = 1; y <= years; y++) {
+      if (marks.indexOf(y) < 0 && y !== years) continue;
+      byYear.push({
+        year: y,
+        paid: parentTotal ? Math.round(deposit * y) : 0,
+        gov: Math.round(govAnnual * y),
+        balance: WON(annuity(yearly, y, rate))
+      });
+    }
+
+    return {
+      year: YEAR,
+      birthYear: birthYear,
+      birthMonth: birthMonth,
+      bornAfter: bornAfter,
+      householdSize: size,
+      income: income,
+      incomePct: pct,
+      median: medianIncome(size, YEAR),
+      tier: tier,
+      tierName: tierName,
+      deposit: deposit,
+      govAnnual: WON(govAnnual),
+      yearlyTotal: WON(yearly),
+      years: years,
+      rate: rate,
+      parentTotal: WON(parentTotal),
+      govTotal: WON(govTotal),
+      principalTotal: WON(principalTotal),
+      balance: WON(balance),
+      gains: WON(gains),
+      taxSaving: WON(taxSaving),
+      byYear: byYear,
+      notes: [
+        '2027년 하반기 출시 예정이며, 세부 상품 기준(운용 방식·수수료·중도 인출)은 출시 공고 전입니다.',
+        '가구 소득은 2027년 기준 중위소득으로 판정했습니다. 실제 판정은 건강보험료 등 공적자료로 이뤄집니다.',
+        '정부지원금은 매년 납입액을 기준으로 계산했고, 중위 50% 이하 정액 지원은 부모 납입이 없어도 지급됩니다.',
+        '운용수익은 입력한 연 수익률이 만기까지 같다고 가정한 값입니다. 실제 수익률은 시장 상황에 따라 달라지고 원금 손실이 날 수 있습니다.',
+        '비과세 절세액은 이자·배당 소득에 붙는 15.4%(소득세 14% + 지방소득세 1.4%)를 기준으로 계산했습니다.',
+        '2026년 8월 이전 출생아는 재정지원 대상이 아니지만, 만 18세 미만이면 이자·배당 비과세 혜택은 받을 수 있습니다.'
+      ]
     };
   }
 
@@ -594,19 +942,26 @@
 
   return {
     YEAR: YEAR,
+    PREV_YEAR: PREV_YEAR,
     medianIncome: medianIncome,
+    MEDIAN_2027: MEDIAN_2027,
     MEDIAN_2026: MEDIAN_2026,
-    MEDIAN_STEP: MEDIAN_STEP,
+    MEDIAN_STEP: MEDIAN_STEP_2027,
+    MEDIAN_STEP_2026: MEDIAN_STEP_2026,
+    MEDIAN_STEP_2027: MEDIAN_STEP_2027,
     youthSavings: youthSavings,
     childAllowance: childAllowance,
     parentalLeavePay: parentalLeavePay,
     shortenPay: shortenPay,
     youthRent: youthRent,
     insurance: insurance,
+    childBirth: childBirth,
+    minimumWage: minimumWage,
+    childFund: childFund,
     regions: REGION_LIST,
     findRegion: findRegion,
     comma: comma,
     wonShort: wonShort,
-    constants: { YS: YS, CA: CA, PL: PL, YR: YR, INS: INS }
+    constants: { YS: YS, CA: CA, PL: PL, YR: YR, INS: INS, CB: CB, MW: MW, CF: CF }
   };
 });

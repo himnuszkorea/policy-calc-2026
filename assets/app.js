@@ -1,4 +1,4 @@
-/* 2026 제도 계산기 — 화면 조작 (계산은 core.js) */
+/* 2027 제도 계산기 — 화면 조작 (계산은 core.js) */
 (function () {
   'use strict';
   var C = window.PolicyCalc2026;
@@ -187,6 +187,7 @@
       refreshVoucher();
       var cat = (area.value || 'metro').split('|')[0];
       var r = C.childAllowance({
+        year: num('caYear', 2027),
         birthYear: num('caBirth', 2019),
         region: cat,
         count: num('caCount', 1),
@@ -197,7 +198,7 @@
         ? '<span class="badge ok">지급 대상</span>'
         : '<span class="badge no">지급 대상 아님</span>';
       var html = '<div class="verdict">' + badge +
-        '<span class="note">2026년 기준 · ' + r.regionName + (r.voucher ? ' · 지역사랑상품권 지급' : '') + '</span></div>' +
+        '<span class="note">' + r.year + '년 기준 · ' + r.regionName + (r.voucher ? ' · 지역사랑상품권 지급' : '') + '</span></div>' +
         '<div class="big-label">한 달에 받는 아동수당</div>' +
         '<div class="big-number">' + comma(r.monthly) + '<small>원</small></div>' +
         kv([
@@ -208,10 +209,11 @@
           ['지역사랑상품권 추가', won(r.voucherAdd), r.voucherAdd ? 'plus' : ''],
           ['한 달 합계', won(r.monthly)],
           ['1년 합계(12개월)', won(r.annual)],
-          ['지급 연령', r.birthYear === 2017 ? '2017년생 특례(2026~2029년 계속 지급)' : '2026년 만 9세 미만 (만 ' + r.age + '세)']
+          ['지급 연령', r.special ? '2017년생 특례(2026~2029년 계속 지급)' : r.year + '년 만 ' + r.ageLimit + '세 미만 (만 ' + r.age + '세)']
         ]) +
         noteBox(r.notes, '확인하세요') +
-        '<p class="small" style="margin:12px 0 0">지급일은 매월 25일(토요일·공휴일이면 그 전날)이며, 신청은 복지로 또는 읍면동 행정복지센터에서 합니다. 출생일 포함 60일 이내 신청하면 출생한 달부터 소급됩니다.</p>';
+        '<p class="small" style="margin:12px 0 0">지급일은 매월 25일(토요일·공휴일이면 그 전날)이며, 신청은 복지로 또는 읍면동 행정복지센터에서 합니다. 출생일 포함 60일 이내 신청하면 출생한 달부터 소급됩니다.</p>' +
+        '<p class="small" style="margin:6px 0 0">2027년 7월부터 2027년 출생아는 <a href="../child-birth/">아이맞이지원금·아동기본수당</a>이 새로 적용됩니다 — 한 달 최대 60만원까지 받는 구조를 그 계산기에서 확인하세요.</p>';
 
       var box = $('caResult');
       box.innerHTML = html;
@@ -303,6 +305,7 @@
       toggleParent();
       var r = C.youthRent({
         birthYear: num('yrBirth', 1999),
+        militaryYears: num('yrMilitary', 0),
         livingApart: $('yrApart').checked,
         noHouse: $('yrNoHouse').checked,
         youthSize: num('yrYSize', 1),
@@ -316,12 +319,14 @@
       });
       var badge = r.passed ? '<span class="badge ok">요건 충족</span>' : '<span class="badge no">요건 미달</span>';
       var html = '<div class="verdict">' + badge +
-        '<span class="note">2026년 모집 기준' + (r.exempt ? ' · 원가구 심사 면제' : '') + '</span></div>' +
+        '<span class="note">' + r.year + '년 모집 기준' + (r.exempt ? ' · 원가구 심사 면제' : '') +
+        (r.militaryYears ? ' · 군 복무 ' + r.militaryYears + '년 반영' : '') + '</span></div>' +
         '<div class="big-label">' + (r.passed ? '24개월 동안 받는 지원금' : '현재 조건으로는 지원 대상이 아닙니다') + '</div>' +
         '<div class="big-number">' + comma(r.total) + '<small>원</small></div>' +
         kv([
           ['월 지원액', won(r.monthly)],
           ['지원 개월', r.months ? r.months + '개월' : '-'],
+          ['나이 판정', '만 ' + r.age + '세' + (r.militaryYears ? ' → 만 ' + r.effectiveAge + '세(군 복무 반영)' : '')],
           ['청년가구 소득평가액', won(r.youthEval)],
           ['청년가구 기준(중위 60%)', won(r.youthLimit)],
           ['원가구 소득평가액', r.exempt ? '심사 면제' : won(r.parentEval)],
@@ -403,10 +408,168 @@
     });
   }
 
+  /* ══════════════ 6. 아이맞이지원금 · 아동기본수당 (2027.7 신설) ══════════════ */
+  function initChildBirth() {
+    var form = $('cbForm');
+    if (!form) return;
+    bind(form, function () {
+      var r = C.childBirth({
+        order: $('cbOrder').value,
+        area: $('cbArea').value,
+        timing: $('cbTiming').value,
+        homeCare: $('cbHomeCare').checked
+      });
+      var rows = r.fund.schedule.map(function (s) {
+        return '<tr><td>' + s.round + '차</td><td class="num">' + comma(s.amount) + '원</td><td>' + s.when + '</td></tr>';
+      }).join('');
+      var html = '<div class="verdict"><span class="badge ok">' + r.orderName + ' · ' + r.areaName + '</span>' +
+        '<span class="note">2027년 기준 · ' + (r.timing === 'h1' ? '2027년 1~6월생(7월 이후 차액 정산)' : '2027년 7월 이후 출생') + '</span></div>' +
+        '<div class="big-label">아이맞이지원금 (출생 1회)</div>' +
+        '<div class="big-number">' + comma(r.fund.total) + '<small>원</small></div>' +
+        bars([
+          { name: '기본 지원금', value: r.fund.base }
+        ].concat(r.fund.prefAdd ? [{ name: '지방우대 추가', value: r.fund.prefAdd, cls: 'gov' }] : [])) +
+        kv([
+          ['출생 순위', r.orderName],
+          ['기본 지원금', won(r.fund.base)],
+          ['지방우대지역 추가', won(r.fund.prefAdd), r.fund.prefAdd ? 'plus' : ''],
+          ['아이맞이지원금 합계', won(r.fund.total)],
+          ['분기별 ' + r.fund.installments + '회 · 1회당', won(r.fund.perInstallment)]
+        ]) +
+        '<div class="table-scroll"><table class="rows"><thead><tr><th>회차</th><th style="text-align:right">금액</th><th>지급 시기</th></tr></thead><tbody>' +
+        rows + '</tbody></table></div>' +
+        '<h3 style="font-size:.98rem;margin:20px 0 8px">아동기본수당 (13세 미만)</h3>' +
+        '<div class="big-label">한 달에 받는 아동기본수당</div>' +
+        '<div class="big-number">' + comma(r.allowance.monthly) + '<small>원</small></div>' +
+        kv([
+          ['현금 지급', won(r.allowance.cash)],
+          ['지역사랑상품권 등', won(r.allowance.voucher)],
+          ['0~1세 가정보육 추가(현금)', won(r.allowance.homeCareAdd), r.allowance.homeCareAdd ? 'plus' : ''],
+          ['한 달 합계', won(r.allowance.monthly)],
+          ['1년 합계(12개월)', won(r.allowance.annual)],
+          ['13세까지 ' + r.allowance.months + '개월 합계(물가상승 미반영)', won(r.allowance.total13)]
+        ]) +
+        '<div class="note-box" style="background:var(--brand-soft);border-color:#c7d6fb;color:#1e3a8a"><strong>' + r.settle.title + '</strong><ul>' +
+        r.settle.lines.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>' +
+        noteBox(r.notes, '아직 공고되지 않은 것');
+      var box = $('cbResult');
+      box.innerHTML = html;
+      show(box);
+    });
+  }
+
+  /* ══════════════ 7. 2027 최저임금 · 주휴수당 · 실수령액 ══════════════ */
+  function initMinimumWage() {
+    var form = $('mwForm');
+    if (!form) return;
+    bind(form, function () {
+      var weekly = num('mwDays', 5) * num('mwHours', 8);
+      var hol = $('mwHoliday');
+      if (hol) {
+        var autoOff = weekly < 15;
+        hol.disabled = autoOff;
+        if (autoOff) hol.checked = false;
+      }
+      var r = C.minimumWage({
+        hourly: num('mwHourly', 10700),
+        dailyHours: num('mwHours', 8),
+        weeklyDays: num('mwDays', 5),
+        holidayPay: hol ? hol.checked : true,
+        monthlyMeal: man('mwMeal', 0)
+      });
+      var html = '<div class="verdict"><span class="badge ' + (r.holidayEligible ? 'ok' : 'warn') + '">' +
+        (r.holidayEligible ? (r.includeHoliday ? '주휴수당 적용' : '주휴수당 제외') : '주 15시간 미만 · 주휴수당 없음') + '</span>' +
+        '<span class="note">주 ' + r.weeklyHours + '시간 · 월 ' + r.monthlyHours + '시간 환산</span></div>' +
+        '<div class="big-label">월 예상 실수령액 (4대보험 공제 후)</div>' +
+        '<div class="big-number">' + comma(r.net) + '<small>원</small></div>' +
+        '<p class="small" style="margin:-4px 0 12px">세전 ' + won(r.gross) + ' − 4대보험 ' + won(r.insurance.total) + ' (소득세·지방소득세 제외)</p>' +
+        bars([
+          { name: '실수령액', value: r.net },
+          { name: '공제 합계', value: r.insurance.total, cls: 'gov' }
+        ]) +
+        kv([
+          ['2027년 최저임금(시급)', won(r.hourly)],
+          ['1일 급여 (' + r.dailyHours + '시간)', won(r.dailyPay)],
+          ['주 급여 (' + r.weeklyHours + '시간)', won(r.weeklyPay)],
+          ['주휴수당(주)', won(r.weeklyHolidayPay), r.weeklyHolidayPay ? 'plus' : ''],
+          ['월 환산 근로시간', r.monthlyHours + '시간'],
+          ['월 세전 급여', won(r.monthlyBase)],
+          ['비과세 식대', won(r.meal)],
+          ['국민연금 5.0%', won(r.insurance.pension), 'minus'],
+          ['건강보험 3.595%', won(r.insurance.health), 'minus'],
+          ['장기요양 13.90%', won(r.insurance.ltc), 'minus'],
+          ['고용보험 0.9%', won(r.insurance.employ), 'minus'],
+          ['4대보험 합계', won(r.insurance.total), 'minus'],
+          ['월 예상 실수령액', won(r.net)]
+        ]) +
+        '<div class="table-scroll"><table class="rows"><thead><tr><th>구분</th><th style="text-align:right">시급</th><th style="text-align:right">월 세전(' + r.monthlyHours + '시간)</th><th style="text-align:right">차이</th></tr></thead><tbody>' +
+        '<tr><td>2026년</td><td class="num">' + comma(r.prevHourly) + '원</td><td class="num">' + comma(r.prevMonthly) + '원</td><td class="num">-</td></tr>' +
+        '<tr class="is-current"><td><strong>2027년</strong></td><td class="num"><strong>' + comma(r.hourly) + '원</strong></td><td class="num"><strong>' + comma(r.monthlyBase) + '원</strong></td>' +
+        '<td class="num"><strong>+' + comma(r.diff) + '원</strong></td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="small" style="margin:8px 0 0">2026년 최저임금 ' + comma(r.prevHourly) + '원 대비 시급 ' + comma(r.hourly - r.prevHourly) + '원(+' + (r.diffRate * 100).toFixed(1) + '%) 오릅니다.</p>' +
+        noteBox(r.notes, '계산 범위·근거');
+      var box = $('mwResult');
+      box.innerHTML = html;
+      show(box);
+    });
+  }
+
+  /* ══════════════ 8. 우리아이자립펀드 (2027년 하반기 출시 예정) ══════════════ */
+  function initChildFund() {
+    var form = $('cfForm');
+    if (!form) return;
+    bind(form, function () {
+      var r = C.childFund({
+        birthYear: num('cfBirthYear', 2026),
+        birthMonth: num('cfBirthMonth', 9),
+        householdSize: num('cfSize', 3),
+        householdIncome: man('cfIncome', 300),
+        annualDeposit: man('cfDeposit', 50),
+        annualRate: num('cfRate', 5)
+      });
+      var badgeCls = r.tier === 'flat' || r.tier === 'match2' || r.tier === 'match1' ? 'ok' : r.tier === 'unknown' ? 'warn' : 'no';
+      var rows = r.byYear.map(function (y) {
+        return '<tr><td>' + y.year + '년차</td><td class="num">' + comma(y.paid) + '원</td><td class="num">' + comma(y.gov) + '원</td><td class="num">' + comma(y.balance) + '원</td></tr>';
+      }).join('');
+      var html = '<div class="verdict"><span class="badge ' + badgeCls + '">' + r.tierName + '</span>' +
+        '<span class="note">' + r.birthYear + '년 ' + r.birthMonth + '월생 · ' + r.householdSize + '인 가구 · ' +
+        (r.incomePct === null ? '소득 미입력' : '중위 ' + (r.incomePct * 100).toFixed(1) + '%') + '</span></div>' +
+        '<div class="big-label">만 18세까지 예상 적립액</div>' +
+        '<div class="big-number">' + comma(r.balance) + '<small>원</small></div>' +
+        bars([
+          { name: '부모 납입 원금', value: r.parentTotal },
+          { name: '정부지원금', value: r.govTotal, cls: 'gov' },
+          { name: '운용수익', value: Math.max(0, r.gains), cls: 'int' }
+        ]) +
+        kv([
+          ['정부지원 (연간)', r.tier === 'flat' ? won(r.govAnnual) + ' 정액' : won(r.govAnnual), r.govAnnual ? 'plus' : ''],
+          ['부모 납입 (연간)', won(r.deposit)],
+          ['연간 합계', won(r.yearlyTotal)],
+          ['적립 기간', r.years + '년 (2027년 하반기 출시 ~ 만 18세)'],
+          ['부모 납입 누적', won(r.parentTotal)],
+          ['정부지원 누적', won(r.govTotal), r.govTotal ? 'plus' : ''],
+          ['예상 운용수익 (' + (r.rate * 100).toFixed(1) + '%)', won(r.gains)],
+          ['비과세로 아낀 세금 (15.4%)', won(r.taxSaving), 'plus'],
+          ['만 18세 예상 적립액', won(r.balance)]
+        ]) +
+        '<div class="table-scroll"><table class="rows"><thead><tr><th>기간</th><th style="text-align:right">부모 누적</th><th style="text-align:right">정부지원 누적</th><th style="text-align:right">예상 적립액</th></tr></thead><tbody>' +
+        rows + '</tbody></table></div>' +
+        '<p class="small" style="margin:8px 0 0">일반과세(이자·배당 15.4%)라면 운용수익에서 ' + won(r.taxSaving) + '을 세금으로 내게 됩니다. 비과세 혜택은 만 18세 미만 자녀라면 출생 시기와 관계없이 적용됩니다.</p>' +
+        noteBox(r.notes, '출시 전 확인사항');
+      var box = $('cfResult');
+      box.innerHTML = html;
+      show(box);
+    });
+  }
+
   var calc = document.body.getAttribute('data-calc');
   if (calc === 'youth-savings') initYouthSavings();
   else if (calc === 'child-allowance') initChildAllowance();
   else if (calc === 'parental-leave') initParentalLeave();
   else if (calc === 'youth-rent') initYouthRent();
   else if (calc === 'insurance') initInsurance();
+  else if (calc === 'child-birth') initChildBirth();
+  else if (calc === 'minimum-wage') initMinimumWage();
+  else if (calc === 'child-fund') initChildFund();
 })();

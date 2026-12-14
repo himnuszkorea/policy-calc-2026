@@ -23,9 +23,22 @@ CASES = [
     ("calc/youth-savings/index.html", ["2,700,000", "15%", "2027년 개편 확정 기준"], {"ysType": "sme"}),
     ("calc/youth-savings/index.html", ["2,160,000", "12%", "2026년 기준(1·2차 모집)"], {"ysType": "sme", "ysRegime": "2026"}),
     ("calc/child-allowance/index.html", ["100,000원", "지급 대상", "1,200,000"], {}),
-    ("calc/parental-leave/index.html", ["23,100,000", "625,000"], {}),
-    ("calc/youth-rent/index.html", ["4,800,000", "요건 충족"], {}),
+    ("calc/child-allowance/index.html", ["지급 대상 아님", "만 11세"], {"caBirth": "2016"}),
+    ("calc/child-allowance/index.html", ["2026년 기준", "지급 대상"], {"caYear": "2026", "caBirth": "2017"}),
+    ("calc/child-birth/index.html", ["10,000,000", "2,500,000", "첫째", "200,000", "31,200,000"], {}),
+    ("calc/child-birth/index.html", ["20,000,000", "5,000,000", "셋째 이상", "600,000", "54,000,000"],
+     {"cbOrder": "third", "cbArea": "pref", "cbHomeCare": True}),
+    ("calc/child-birth/index.html", ["차액 정산", "2027년 7월 시행 후 정산"], {"cbTiming": "h1"}),
+    ("calc/minimum-wage/index.html", ["2,012,788", "2,236,300", "85,600", "223,512", "주휴수당 적용"], {}),
+    ("calc/minimum-wage/index.html", ["1,112,800", "42,800", "주 20시간"], {"mwHours": "4"}),
+    ("calc/minimum-wage/index.html", ["주 15시간 미만 · 주휴수당 없음", "460,100"], {"mwHours": "2"}),
+    ("calc/child-fund/index.html", ["38,760,550", "1:2 매칭", "1,000,000", "52.5%"], {}),
+    ("calc/child-fund/index.html", ["정액 지원(연 120만원)", "31,008,440"], {"cfIncome": "130", "cfDeposit": "0"}),
+    ("calc/child-fund/index.html", ["재정지원 없음(비과세만)"], {"cfBirthMonth": "8"}),
+    ("calc/parental-leave/index.html", ["23,100,000", "625,000", "프리랜서"], {}),
+    ("calc/youth-rent/index.html", ["4,800,000", "요건 충족", "1,641,625"], {}),
     ("calc/youth-rent/index.html", ["요건 미달", "군 복무"], {"yrBirth": "1988"}),
+    ("calc/youth-rent/index.html", ["요건 충족", "군 복무 3년 반영", "만 34세"], {"yrBirth": "1990", "yrMilitary": "3"}),
     ("calc/insurance/index.html", ["299,841", "291,521", "282,122", "9,399"], {}),
     ("calc/insurance/index.html", ["2026년 월 근로자 부담 4대보험료", "+9,399"], {"insMode": "prev"}),
 ]
@@ -125,7 +138,10 @@ def run_case(rel, expects, overrides=None):
     for eid, value in (overrides or {}).items():
         if eid not in spec:
             raise AssertionError(f"{rel}: 화면에 없는 요소 #{eid} 를 바꾸려고 했습니다")
-        spec[eid]["value"] = value
+        if isinstance(value, bool):
+            spec[eid]["checked"] = value
+        else:
+            spec[eid]["value"] = value
     calc = re.search(r'<body data-calc="([^"]+)"', path.read_text(encoding="utf-8")).group(1)
     ctx = quickjs.Context()
     ctx.add_callable("__log", lambda s: None)
@@ -137,7 +153,7 @@ def run_case(rel, expects, overrides=None):
 
     # 결과 영역의 HTML 을 모은다
     htmls = []
-    for eid in ["ysResult", "caResult", "plResult", "shResult", "yrResult", "insResult"]:
+    for eid in ["ysResult", "caResult", "plResult", "shResult", "yrResult", "insResult", "cbResult", "mwResult", "cfResult"]:
         try:
             htmls.append(ctx.eval("document.getElementById('%s').innerHTML" % eid) or "")
         except quickjs.JSException:
