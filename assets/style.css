@@ -310,25 +310,23 @@ a.tile p { font-size: .86rem; color: var(--muted); margin: 0; }
 .explain h2, .sources h2 { font-size: 1.05rem; margin: 0 0 10px; }
 .explain p { font-size: .93rem; color: var(--ink-soft); margin: 0 0 12px; }
 .explain p:last-child { margin-bottom: 0; }
+.explain h3, .card h3 { font-size: .98rem; margin: 18px 0 8px; letter-spacing: -.01em; }
 .sources ol { margin: 0; padding-left: 20px; font-size: .85rem; color: var(--ink-soft); }
 .sources li { margin-bottom: 7px; }
 .sources .link-note { font-size: .8rem; color: var(--muted); }
 
-/* ── 광고 자리(애드센스) ── */
-.ad-slot {
+/* ── 광고 자리(애드센스) ──
+ * 애드센스 스크립트를 붙이고 실제 광고가 채워지기 전에는 화면에 빈 박스가 보이지 않도록 감춘다.
+ * 광고를 넣을 때는 해당 요소에 data-filled="1" 을 준다. */
+.ad-slot { display: none; }
+.ad-slot[data-filled="1"] {
+  display: block;
   margin: 0 0 22px;
-  min-height: 96px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px dashed #d3dce8;
-  border-radius: 12px;
-  background: #fbfcfe;
-  color: #9aa6b4;
-  font-size: .78rem;
-  letter-spacing: .04em;
+  min-height: 0;
+  border: 0;
+  background: transparent;
 }
-.ad-slot[data-filled="1"] { border: 0; background: transparent; min-height: 0; }
+.rows tr.is-current td { background: #f2f7ff; }
 
 /* ── 바닥글 ── */
 footer.site-footer {

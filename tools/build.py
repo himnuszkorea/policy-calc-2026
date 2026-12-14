@@ -24,7 +24,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_SITE_URL = "https://policy-calc-2026.vercel.app"
 SITE_URL = (os.environ.get("SITE_URL") or DEFAULT_SITE_URL).rstrip("/")
-TODAY = "2026-11-16"
+TODAY = "2026-12-14"
 
 PAGES = [
     ("/", "index.html", "1.0"),
@@ -33,6 +33,7 @@ PAGES = [
     ("/calc/parental-leave/", "calc/parental-leave/index.html", "0.9"),
     ("/calc/youth-rent/", "calc/youth-rent/index.html", "0.9"),
     ("/calc/insurance/", "calc/insurance/index.html", "0.8"),
+    ("/privacy/", "privacy/index.html", "0.3"),
 ]
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}

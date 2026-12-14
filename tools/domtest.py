@@ -19,11 +19,15 @@ CORE = (ROOT / "assets" / "core.js").read_text(encoding="utf-8")
 APP = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
 
 CASES = [
-    ("calc/youth-savings/index.html", ["21,105,750", "1,080,000", "일반형"]),
-    ("calc/child-allowance/index.html", ["100,000원", "지급 대상", "1,200,000"]),
-    ("calc/parental-leave/index.html", ["23,100,000", "625,000"]),
-    ("calc/youth-rent/index.html", ["4,800,000", "요건 충족"]),
-    ("calc/insurance/index.html", ["291,521", "282,122", "9,399"]),
+    ("calc/youth-savings/index.html", ["21,105,750", "1,080,000", "일반형"], {}),
+    ("calc/youth-savings/index.html", ["2,700,000", "15%", "2027년 개편 확정 기준"], {"ysType": "sme"}),
+    ("calc/youth-savings/index.html", ["2,160,000", "12%", "2026년 기준(1·2차 모집)"], {"ysType": "sme", "ysRegime": "2026"}),
+    ("calc/child-allowance/index.html", ["100,000원", "지급 대상", "1,200,000"], {}),
+    ("calc/parental-leave/index.html", ["23,100,000", "625,000"], {}),
+    ("calc/youth-rent/index.html", ["4,800,000", "요건 충족"], {}),
+    ("calc/youth-rent/index.html", ["요건 미달", "군 복무"], {"yrBirth": "1988"}),
+    ("calc/insurance/index.html", ["299,841", "291,521", "282,122", "9,399"], {}),
+    ("calc/insurance/index.html", ["2026년 월 근로자 부담 4대보험료", "+9,399"], {"insMode": "prev"}),
 ]
 
 TAG_RE = re.compile(r"<([a-z0-9]+)\b([^>]*?)>", re.I)
@@ -115,9 +119,13 @@ var document = {
 """
 
 
-def run_case(rel, expects):
+def run_case(rel, expects, overrides=None):
     path = ROOT / rel
     spec = spec_for(path)
+    for eid, value in (overrides or {}).items():
+        if eid not in spec:
+            raise AssertionError(f"{rel}: 화면에 없는 요소 #{eid} 를 바꾸려고 했습니다")
+        spec[eid]["value"] = value
     calc = re.search(r'<body data-calc="([^"]+)"', path.read_text(encoding="utf-8")).group(1)
     ctx = quickjs.Context()
     ctx.add_callable("__log", lambda s: None)
@@ -141,9 +149,9 @@ def run_case(rel, expects):
 
 def main():
     failed = 0
-    for rel, expects in CASES:
+    for rel, expects, overrides in CASES:
         try:
-            body, problems = run_case(rel, expects)
+            body, problems = run_case(rel, expects, overrides)
         except quickjs.JSException as exc:
             print(f"✗ {rel}: JS 오류 — {str(exc)[:400]}")
             failed += 1
@@ -156,7 +164,8 @@ def main():
             print(f"✗ {rel}: 기대값 없음 → {problems}")
             failed += 1
             continue
-        print(f"✓ {rel}: 결과 {len(body):,}자 · 기대값 {len(expects)}개 확인")
+        label = ' [' + ', '.join(f'{k}={v}' for k, v in overrides.items()) + ']' if overrides else ''
+        print(f"✓ {rel}{label}: 결과 {len(body):,}자 · 기대값 {len(expects)}개 확인")
     if failed:
         sys.exit(1)
     print("화면 통합 검증 통과")

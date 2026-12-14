@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2026 제도 계산기 | 달라지는 제도 5가지 무료 계산 (청년미래적금·아동수당·육아휴직·청년월세·4대보험)</title>
-<meta name="description" content="2026년에 새로 생기거나 달라진 제도 5가지를 공식 기준으로 바로 계산합니다. 청년미래적금 만기 수령액, 아동수당 지역별 금액, 육아휴직급여(6+6·한부모·단축), 청년월세 자격, 국민연금 9.5%·건보료 7.19% 반영 4대보험료까지 무료로 확인하세요.">
+<meta name="description" content="2026년에 새로 생기거나 달라진 제도 5가지를 공식 기준으로 바로 계산합니다. 청년미래적금 만기 수령액(2027년 개편 확정 반영), 아동수당 지역별 금액, 육아휴직급여(6+6·한부모·단축), 청년월세 자격, 국민연금 9.5%·건보료 7.19% 반영 4대보험료까지 무료로 확인하세요.">
 <meta name="keywords" content="2026 제도 계산기, 2026 달라지는 제도, 청년미래적금 계산기, 아동수당 계산기, 육아휴직급여 계산기, 청년월세 계산기, 2026 4대보험료 계산기, 정부지원금 계산">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#1d4ed8">
@@ -14,8 +14,12 @@
 <meta property="og:locale" content="ko_KR">
 <meta property="og:url" content="https://policy-calc-2026.vercel.app/">
 <meta property="og:title" content="2026 제도 계산기 — 달라지는 제도 5가지 무료 계산">
-<meta property="og:description" content="청년미래적금·아동수당·육아휴직급여·청년월세·4대보험료를 2026년 공식 기준으로 계산합니다.">
-<meta name="twitter:card" content="summary">
+<meta property="og:description" content="청년미래적금(2027 개편 확정)·아동수당·육아휴직급여·청년월세·4대보험료를 공식 기준으로 계산합니다.">
+<meta property="og:image" content="https://policy-calc-2026.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="2026 제도 계산기 — 청년미래적금·아동수당·육아휴직급여·청년월세·4대보험료">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebSite","name":"2026 제도 계산기","url":"https://policy-calc-2026.vercel.app/","inLanguage":"ko","description":"2026년 신설·개편 제도를 공식 기준으로 계산하는 무료 계산기 모음"}
@@ -24,10 +28,10 @@
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"2026년에 새로 생긴 제도는 무엇인가요?","acceptedAnswer":{"@type":"Answer","text":"청년미래적금이 2026년 6월 신설되었고, 아동수당은 만 9세 미만으로 확대되며 지역 추가지급이 도입되었습니다. 청년월세 지원은 계속사업으로 전환되었고, 국민연금 보험료율이 9.5%, 건강보험료율이 7.19%로 인상되었습니다."}},
 {"@type":"Question","name":"계산 결과가 실제 수령액과 같나요?","acceptedAnswer":{"@type":"Answer","text":"공식 기준값과 공식 예시로 검증했지만 참고용입니다. 소득·재산 심사, 은행 금리, 개인 조건에 따라 실제 금액은 달라질 수 있습니다. 신청 전 복지로·고용24·금융기관 안내를 확인하세요."}},
-{"@type":"Question","name":"입력한 정보가 저장되나요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 모든 계산은 브라우저 안에서만 이루어지며 서버로 전송하거나 저장하지 않습니다."}}
+{"@type":"Question","name":"2027년에 이미 확정된 변화도 계산할 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"청년미래적금은 2027년 개편 확정 기준(일반형 6% 소득요건 폐지, 우대형 15%, 지방 중소기업 25%)을 2026년 기준과 전환해 비교할 수 있습니다. 4대보험료는 2025·2026·2027년 1월을 한 표에서 비교합니다. 청년월세는 2027년 군 복무 기간만큼 나이 상한이 늘어나는 내용을 안내합니다."}}
 ]}
 </script>
-<link rel="stylesheet" href="assets/style.css?v=20261116a">
+<link rel="stylesheet" href="assets/style.css?v=20261214a">
 </head>
 <body>
 <header class="site-header">
@@ -45,15 +49,15 @@
 
 <main class="wrap">
   <noscript><p class="note-box">이 계산기는 자바스크립트를 켜야 작동합니다. 브라우저 설정에서 자바스크립트를 허용한 뒤 다시 열어 주세요. 계산 기준과 출처는 아래 해설에서 그대로 확인할 수 있습니다.</p></noscript>
-  <span class="updated">기준일 2026년 11월 16일 · 공식 출처 확인</span>
+  <span class="updated">기준일 2026년 12월 14일 · 공식 출처 확인</span>
   <h1>2026년에 달라지는 제도, 계산기로 바로 확인하세요</h1>
   <p class="lead">청년미래적금, 아동수당, 육아휴직급여, 청년월세, 4대보험료까지 — 2026년에 새로 생기거나 기준이 바뀐 제도 5가지를 공식 수치로 계산합니다. 회원가입 없이, 입력한 정보는 브라우저 밖으로 나가지 않습니다.</p>
 
   <div class="cards">
     <a class="tile" href="calc/youth-savings/">
-      <span class="kicker">2026 신설</span>
+      <span class="kicker">2026 신설 · 2027 확대 확정</span>
       <h3>청년미래적금 계산기</h3>
-      <p>월 최대 50만원 × 3년. 정부기여금 6%·12%와 비과세 이자를 더한 만기 수령액을 계산합니다.</p>
+      <p>월 최대 50만원 × 3년. 기여금 6%(일반형)·15%(우대형)·25%(지방 중소기업)를 2026년 기준과 나란히 비교합니다.</p>
     </a>
     <a class="tile" href="calc/child-allowance/">
       <span class="kicker">2026 개편</span>
@@ -68,12 +72,12 @@
     <a class="tile" href="calc/youth-rent/">
       <span class="kicker">계속사업 전환</span>
       <h3>청년월세 지원금 계산기</h3>
-      <p>중위소득 60%·재산 1억 2,200만원. 2026년 기준 자격을 항목별로 진단하고 24개월 지원액을 계산합니다.</p>
+      <p>중위소득 60%·재산 1억 2,200만원. 2026년 자격을 항목별로 진단하고, 2027년 군 복무 연령 연장도 안내합니다.</p>
     </a>
     <a class="tile" href="calc/insurance/">
-      <span class="kicker">2026 인상</span>
-      <h3>2026 4대보험료 계산기</h3>
-      <p>국민연금 9.5%, 건강보험 7.19%. 2025년 대비 월급에서 얼마나 더 빠지는지 비교합니다.</p>
+      <span class="kicker">2026 인상 · 2027 인상</span>
+      <h3>4대보험료 계산기</h3>
+      <p>국민연금 9.5%→10.0%, 장기요양 13.90%. 2025·2026·2027년 근로자 부담을 한 표에서 비교합니다.</p>
     </a>
     <a class="tile" href="calc/child-allowance/">
       <span class="kicker">지역 확인</span>
@@ -101,6 +105,23 @@
     </div>
   </section>
 
+  <section class="card">
+    <h2>2027년에 이미 확정된 변화</h2>
+    <div class="table-scroll">
+      <table class="rows">
+        <thead><tr><th>제도</th><th>무엇이 바뀌나</th><th>확정 근거</th></tr></thead>
+        <tbody>
+          <tr><td>청년미래적금</td><td>일반형 소득요건 폐지 · 우대형 12%→15%(월 7.5만원) · 지방 중소기업 25% 신설<br>2026년 가입자도 2027년 1분기 소급</td><td>2026.12.2. 국회 본회의 의결(금융위 12.3. 보도자료)</td></tr>
+          <tr><td>국민연금</td><td>9.5% → 10.0%(근로자 5.0%)</td><td>국민연금법 개정(2033년 13%까지)</td></tr>
+          <tr><td>장기요양보험</td><td>건보료의 13.14% → 13.90%</td><td>장기요양위원회 의결(2026.10.30.), 대통령령 개정 진행</td></tr>
+          <tr><td>건강보험</td><td>7.19% 동결</td><td>건강보험정책심의위원회 의결(2026.9.8.)</td></tr>
+          <tr><td>청년월세</td><td>군 복무 기간만큼 연령 상한 연장(최대 만 37세) · 소득기준 1인 월 274만원</td><td>2027년 예산 국회 확정(2026.12.2.)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin:10px 0 0">세부 요건과 모집 일정은 각 사업의 모집공고에서 확정됩니다. 확정된 것은 예산·요율·지급률입니다.</p>
+  </section>
+
   <div class="ad-slot" aria-hidden="true">광고 영역</div>
 
   <section class="card explain">
@@ -121,7 +142,7 @@
       <li>보건복지부 고시 제2025-135호 「2026년 기준 중위소득」</li>
       <li>재정경제부 「2026년부터 이렇게 달라집니다」(2026.1.6.) — <a href="https://www.korea.kr/archive/expDocView.do?docId=41517" rel="noopener nofollow" target="_blank">korea.kr</a></li>
     </ol>
-    <p class="link-note" style="margin-top:10px">수치는 2026년 11월 16일 기준으로 확인했습니다. 이후 법령·고시가 바뀌면 달라질 수 있습니다.</p>
+    <p class="link-note" style="margin-top:10px">수치는 2026년 12월 14일 기준으로 확인했습니다. 이후 법령·고시가 바뀌면 달라질 수 있습니다.</p>
   </section>
 </main>
 
@@ -136,6 +157,7 @@
       <a href="calc/parental-leave/">육아휴직급여</a>
       <a href="calc/youth-rent/">청년월세</a>
       <a href="calc/insurance/">4대보험료</a>
+      <a href="privacy/">개인정보처리방침</a>
     </nav>
   </div>
 </footer>

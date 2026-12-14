@@ -57,22 +57,25 @@
     handler();
   }
 
-  /* ══════════════ 1. 청년미래적금 ══════════════ */
+  /* ══════════════ 1. 청년미래적금 (2026 기준 ↔ 2027 개편) ══════════════ */
   function initYouthSavings() {
     var form = $('ysForm');
     if (!form) return;
     var typeSel = $('ysType');
-    typeSel.addEventListener('change', function () {
+    var regimeSel = $('ysRegime');
+    function toggleType() {
       if (typeSel.value === 'smallBiz') { show($('ysRevenueWrap')); hide($('ysSalaryWrap')); }
       else { hide($('ysRevenueWrap')); show($('ysSalaryWrap')); }
-    });
+    }
+    typeSel.addEventListener('change', toggleType);
+    toggleType();
 
-    bind(form, function () {
-      var type = typeSel.value;
-      var r = C.youthSavings({
+    function readInputs(regime) {
+      return {
+        regime: regime,
         age: num('ysAge', 28),
         militaryYears: num('ysMilitary', 0),
-        type: type,
+        type: typeSel.value,
         annualSalary: man('ysSalary', 3000),
         revenue: man('ysRevenue', 0),
         householdSize: num('ysHouseSize', 1),
@@ -80,11 +83,28 @@
         dualIncome: $('ysDual').checked,
         monthlyDeposit: man('ysMonthly', 50),
         annualRate: num('ysRate', 7)
-      });
+      };
+    }
 
-      var badgeCls = r.contributionRate === 12 ? 'ok' : r.contributionRate === 6 ? '' : r.contributionRate === 0 ? 'warn' : r.contributionRate === null ? 'warn' : 'no';
+    bind(form, function () {
+      toggleType();
+      var regime = regimeSel && regimeSel.value === '2026' ? '2026' : '2027';
+      var r = C.youthSavings(readInputs(regime));
+      var prev = C.youthSavings(readInputs(regime === '2027' ? '2026' : '2027'));
+      var rate = r.contributionRate;
+      var badgeCls = rate === 25 || rate === 15 || rate === 12 ? 'ok' : rate === 6 ? '' : 'warn';
+
+      function row(y, res, isCur) {
+        return '<tr' + (isCur ? ' class="is-current"' : '') + '><td>' + y + (isCur ? ' <strong>(선택)</strong>' : '') + '</td>' +
+          '<td class="num">' + (res.contributionRate === null ? '-' : res.contributionRate + '%') + '</td>' +
+          '<td class="num">' + comma(res.govTotal) + '원</td>' +
+          '<td class="num">' + comma(res.total) + '원</td></tr>';
+      }
+      var diff = r.total - prev.total;
+
       var html = '<div class="verdict"><span class="badge ' + badgeCls + '">' + r.typeName + '</span>' +
-        '<span class="note">' + (r.reason || '') + '</span></div>' +
+        '<span class="note">' + r.regimeName + (r.contributionRate ? ' · 기여금 ' + r.contributionRate + '%' : '') + '</span></div>' +
+        '<p class="small" style="margin:-4px 0 12px">' + (r.reason || '') + '</p>' +
         '<div class="big-label">3년 만기 예상 수령액</div>' +
         '<div class="big-number">' + comma(r.total) + '<small>원</small></div>' +
         bars([
@@ -96,13 +116,25 @@
           ['월 납입액', won(r.monthly)],
           ['납입 기간', r.months + '개월'],
           ['납입 원금 합계', won(r.principal)],
-          ['정부기여금 (' + (r.contributionRate || 0) + '%)', won(r.govTotal), 'plus'],
+          ['정부기여금 ' + (r.contributionRate || 0) + '%', won(r.govTotal), 'plus'],
+          ['기여금 월 최대액(월 50만원 납입 시)', r.govMonthlyMax ? won(r.govMonthlyMax) : '-'],
           ['원금 이자', won(r.interestDeposit)],
           ['기여금 이자', won(r.interestGov)],
           ['비과세로 아낀 세금 (15.4%)', won(r.taxFreeSaving)],
           ['만기 수령액', won(r.total)],
           ['납입 원금 대비 3년 수익률', pct(r.effectiveRate)]
         ]) +
+        '<h3 style="font-size:.95rem;margin:18px 0 8px">2026년 기준 · 2027년 개편 확정 비교</h3>' +
+        '<div class="table-scroll"><table class="rows"><thead><tr><th>기준</th><th style="text-align:right">기여금</th>' +
+        '<th style="text-align:right">기여금 합계</th><th style="text-align:right">만기 수령액</th></tr></thead><tbody>' +
+        (regime === '2027'
+          ? row('2026년(1·2차 모집)', prev, false) + row('2027년 개편', r, true)
+          : row('2026년(1·2차 모집)', r, true) + row('2027년 개편', prev, false)) +
+        '</tbody></table></div>' +
+        '<p class="small" style="margin:8px 0 0">' + (diff === 0
+          ? '같은 조건에서는 두 기준의 만기 수령액이 같습니다. 2026년에 가입한 경우에도 상향된 기여금은 2027년 1분기에 소급 지급됩니다.'
+          : '같은 조건에서 2027년 기준이 ' + (diff > 0 ? '+' : '−') + comma(Math.abs(diff)) + '원 ' + (diff > 0 ? '더' : '덜') +
+            ' 받습니다. 2026년에 가입한 경우에도 상향된 기여금은 2027년 1분기에 소급 지급됩니다.') + '</p>' +
         checkList(r.checks) +
         noteBox(r.warnings, '가입 전 확인');
 
@@ -303,39 +335,68 @@
     });
   }
 
-  /* ══════════════ 5. 4대보험료 ══════════════ */
+  /* ══════════════ 5. 4대보험료 (2025 · 2026 · 2027년 1월) ══════════════ */
   function initInsurance() {
     var form = $('insForm');
     if (!form) return;
+    var modeSel = $('insMode');
     bind(form, function () {
+      var mode = modeSel && modeSel.value === 'prev' ? 'prev' : 'next';
       var r = C.insurance({ monthlyPay: man('insPay', 300) });
-      var a = r.y2026, b = r.y2025;
-      var html = '<div class="verdict"><span class="badge ' + (r.diff > 0 ? 'warn' : 'ok') + '">' +
-        (r.diff >= 0 ? '2025년보다 월 ' + comma(r.diff) + '원 증가' : '2025년보다 월 ' + comma(-r.diff) + '원 감소') + '</span>' +
-        '<span class="note">2026년 요율 기준 · 소득세 제외</span></div>' +
-        '<div class="big-label">2026년 월 근로자 부담 4대보험료</div>' +
-        '<div class="big-number">' + comma(a.total) + '<small>원</small></div>' +
+      var y25 = r.y2025, y26 = r.y2026, y27 = r.y2027;
+      var cur = mode === 'next' ? y27 : y26;
+      var prev = mode === 'next' ? y26 : y25;
+      var diff = cur.total - prev.total;
+      var diffRate = prev.total ? (diff / prev.total) * 100 : 0;
+      var curLabel = mode === 'next' ? '2027년 1월(예상)' : '2026년';
+
+      function money(a, b) {
+        var d = a - b;
+        return '<td class="num">' + (d >= 0 ? '+' : '−') + comma(Math.abs(d)) + '</td>';
+      }
+      var rows = [
+        ['국민연금', y25.pension, y26.pension, y27.pension],
+        ['건강보험', y25.health, y26.health, y27.health],
+        ['장기요양', y25.ltc, y26.ltc, y27.ltc],
+        ['고용보험(실업급여)', y25.employ, y26.employ, y27.employ]
+      ];
+      var table = '<div class="table-scroll"><table class="rows"><thead><tr><th>항목</th>' +
+        '<th style="text-align:right">2025년</th><th style="text-align:right">2026년</th>' +
+        '<th style="text-align:right">2027년 1월</th><th style="text-align:right">25→26</th>' +
+        '<th style="text-align:right">26→27</th></tr></thead><tbody>' +
+        rows.map(function (row) {
+          return '<tr><td>' + row[0] + '</td><td class="num">' + comma(row[1]) + '</td><td class="num">' +
+            comma(row[2]) + '</td><td class="num">' + comma(row[3]) + '</td>' + money(row[2], row[1]) + money(row[3], row[2]) + '</tr>';
+        }).join('') +
+        '<tr class="is-current"><td><strong>합계</strong></td><td class="num"><strong>' + comma(y25.total) + '</strong></td>' +
+        '<td class="num"><strong>' + comma(y26.total) + '</strong></td><td class="num"><strong>' + comma(y27.total) + '</strong></td>' +
+        money(y26.total, y25.total) + money(y27.total, y26.total) + '</tr>' +
+        '</tbody></table></div>';
+
+      var html = '<div class="verdict"><span class="badge ' + (diff > 0 ? 'warn' : 'ok') + '">' +
+        curLabel + (diff >= 0 ? ' 월 ' + comma(diff) + '원 증가' : ' 월 ' + comma(-diff) + '원 감소') + '</span>' +
+        '<span class="note">' + curLabel + ' 요율 기준 · 소득세 제외</span></div>' +
+        '<div class="big-label">' + curLabel + ' 월 근로자 부담 4대보험료</div>' +
+        '<div class="big-number">' + comma(cur.total) + '<small>원</small></div>' +
+        '<p class="small" style="margin:-4px 0 12px">' + (mode === 'next'
+          ? '2026년보다 2027년 1월에 월 ' + comma(diff) + '원(' + diffRate.toFixed(2) + '%) 늘어납니다. 국민연금 0.5%p 인상분이 가장 큽니다.'
+          : '2026년은 2025년보다 월 ' + comma(diff) + '원(' + diffRate.toFixed(2) + '%) 늘었습니다. 2027년 1월에는 월 ' + comma(r.diffNext) + '원 더 늘어납니다.') + '</p>' +
         bars([
-          { name: '국민연금', value: a.pension },
-          { name: '건강보험', value: a.health, cls: 'gov' },
-          { name: '장기요양', value: a.ltc, cls: 'int' },
-          { name: '고용보험', value: a.employ, cls: 'gov' }
+          { name: '국민연금', value: cur.pension },
+          { name: '건강보험', value: cur.health, cls: 'gov' },
+          { name: '장기요양', value: cur.ltc, cls: 'int' },
+          { name: '고용보험', value: cur.employ, cls: 'gov' }
         ]) +
-        '<div class="table-scroll"><table class="rows"><thead><tr><th>항목</th><th style="text-align:right">2026년</th><th style="text-align:right">2025년</th><th style="text-align:right">차이</th></tr></thead><tbody>' +
-        [['국민연금', a.pension, b.pension], ['건강보험', a.health, b.health], ['장기요양', a.ltc, b.ltc], ['고용보험(실업급여)', a.employ, b.employ]]
-          .map(function (row) {
-            var d = row[1] - row[2];
-            return '<tr><td>' + row[0] + '</td><td class="num">' + comma(row[1]) + '</td><td class="num">' + comma(row[2]) +
-              '</td><td class="num">' + (d >= 0 ? '+' : '−') + comma(Math.abs(d)) + '</td></tr>';
-          }).join('') +
-        '<tr><td><strong>합계</strong></td><td class="num"><strong>' + comma(a.total) + '</strong></td><td class="num"><strong>' +
-        comma(b.total) + '</strong></td><td class="num"><strong>+' + comma(r.diff) + '</strong></td></tr>' +
-        '</tbody></table></div>' +
+        table +
+        '<p class="small" style="margin:8px 0 0">근로자 부담 요율 — 2026년 연금 4.75%·건보 3.595%·장기요양 건보료의 13.14%·고용 0.9% / ' +
+        '2027년 연금 5.0%·건보 3.595%·장기요양 건보료의 13.90%·고용 0.9%</p>' +
         noteBox([
           '사업주 부담분과 소득세·지방소득세는 넣지 않았습니다. 실제 급여명세서 공제액은 소득세만큼 더 큽니다.',
-          '국민연금은 기준소득월액 상·하한(2026.7~2027.6: 하한 41만·상한 659만원)이 적용됩니다.',
-          '고용보험 근로자 부담은 실업급여 0.9% 기준입니다(고용안정·직업능력개발 부담은 사업주만).'
-        ], '계산 범위');
+          '2027년 국민연금 10.0%(근로자 5.0%)는 법률로 확정됐고, 2033년 13%까지 매년 0.5%p씩 오릅니다.',
+          '2027년 장기요양 13.90%(소득 대비 0.9994%)는 2026년 10월 30일 장기요양위원회 의결·발표 값이며, 대통령령 개정 절차가 진행 중입니다.',
+          '2027년 건강보험료율 7.19%는 동결 확정(2026년 9월 8일 건정심)입니다. 고용보험 1.8%는 유지되며 인상안은 입법예고 단계입니다.',
+          '국민연금은 기준소득월액 상·하한(2026.7~2027.6: 하한 41만·상한 659만원)이 적용됩니다. 2027년 7월 이후 상·하한은 아직 고시 전입니다.'
+        ], '계산 범위·근거');
       var box = $('insResult');
       box.innerHTML = html;
       show(box);

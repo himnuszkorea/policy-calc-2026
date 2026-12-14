@@ -136,6 +136,59 @@
   eq('평균급여 369만 인상분 ≈ 1.1만원', core.insurance({ monthlyPay: 3690000 }).diff, 11570, 200);
   eq('국민연금 상한 659만 적용', core.insurance({ monthlyPay: 10000000 }).y2026.pension, 313025);
 
+  /* ── 9. 청년미래적금 2027년 개편 확정 (2026-12-02 국회 의결 · 금융위 2026-12-03 보도자료) ── */
+  section('청년미래적금 2027년 개편 확정');
+  function ys27(extra) { var o = { regime: '2027' }; for (var k in ysBase) o[k] = ysBase[k]; for (var j in extra) o[j] = extra[j]; return core.youthSavings(o); }
+
+  ok('2027 체제 표기', ys27({}).regime === '2027', 'regime=' + ys27({}).regime);
+  eq('2027 일반형 기여금 6% 유지', ys27({ type: 'general' }).contributionRate, 6);
+  eq('2027 일반형 기여금 총액 108만원', ys27({ type: 'general' }).govTotal, 1080000);
+  ok('2027 총급여 8,000만원도 가입 가능(소득요건 폐지)', ys27({ annualSalary: 80000000 }).eligible === true);
+  eq('2027 총급여 8,000만원 → 기여금 6%', ys27({ annualSalary: 80000000 }).contributionRate, 6);
+  ok('2027 가구소득 200% 초과도 가입 가능', ys27({ householdSize: 2, householdMonthlyIncome: 10000000 }).eligible === true);
+  ok('2027 나이 요건은 그대로', ys27({ age: 40 }).eligible === false);
+
+  var ys27Pref = ys27({ type: 'sme' });
+  eq('2027 우대형 15%', ys27Pref.contributionRate, 15);
+  eq('2027 우대형 기여금 월 최대 7.5만원', ys27Pref.govMonthly, 75000);
+  eq('2027 우대형 기여금 총액 = 270만원', ys27Pref.govTotal, 2700000);
+  eq('2027 우대형 기여금 이자(기본 5% 단리)', ys27Pref.interestGov, 208125);
+  eq('2027 우대형 만기 수령액', ys27Pref.total, 22850625);
+  eq('2027 우대형은 소득요건 유지(총급여 4,000만 → 6%)', ys27({ type: 'sme', annualSalary: 40000000 }).contributionRate, 6);
+  eq('2027 소상공인 매출 8,000만 → 15%', ys27({ type: 'smallBiz', revenue: 80000000 }).contributionRate, 15);
+  eq('2027 중소기업 신규 취업·총급여 5,000만 → 15%', ys27({ type: 'smeNew', annualSalary: 50000000 }).contributionRate, 15);
+
+  var ys27Local = ys27({ type: 'localSme' });
+  eq('2027 지방 중소기업 트랙 25%', ys27Local.contributionRate, 25);
+  eq('2027 지방 중소기업 기여금 월 12.5만원', ys27Local.govMonthly, 125000);
+  eq('2027 지방 중소기업 기여금 총액 = 450만원', ys27Local.govTotal, 4500000);
+  eq('2027 지방 중소기업 만기 수령액', ys27Local.total, 24789375);
+
+  eq('2026년 12% → 2027년 15% 기여금 차이 54만원', ys27({ type: 'sme' }).govTotal - ys({ type: 'sme' }).govTotal, 540000);
+  eq('2026년 기준 우대형은 12% 그대로', ys({ type: 'sme' }).contributionRate, 12);
+  eq('2026년 선택 시 지방 중소기업은 중소기업 재직자 기준 12%', ys({ type: 'localSme' }).contributionRate, 12);
+
+  /* ── 10. 2027년 1월 4대보험료 ── */
+  section('2027년 1월 4대보험료 (근로자 부담)');
+  var ins27 = core.insurance({ monthlyPay: 3000000 });
+  eq('연금 300만×5.0%', ins27.y2027.pension, 150000);
+  eq('건강보험 300만×3.595%(동결)', ins27.y2027.health, 107850);
+  eq('장기요양 = 건보료×13.90%', ins27.y2027.ltc, 14991);
+  eq('고용보험 300만×0.9%(유지)', ins27.y2027.employ, 27000);
+  eq('2027년 1월 근로자 부담 합계', ins27.y2027.total, 299841);
+  eq('2026→2027 증가액', ins27.diffNext, 8320);
+  eq('2025→2026 증가액(기존 계산 유지)', ins27.diff, 9399);
+  eq('2027 국민연금 상한 659만 적용', core.insurance({ monthlyPay: 10000000 }).y2027.pension, 329500);
+  eq('2027 요율 합계(근로자)', ins27.y2027.rateSum, 9.9948, 0.0001);
+  eq('2026 요율 합계(근로자)', ins27.y2026.rateSum, 9.7174, 0.0001);
+
+  /* ── 11. 청년월세 2027년 군 복무 연령 상한 연장 ── */
+  section('청년월세 2027년 군 복무 연령 연장');
+  var yrInfo = core.youthRent({ birthYear: 1999, youthSize: 1, youthIncome: 2000000, youthAssets: 10000000, parentExempt: true, monthlyRent: 350000 });
+  eq('2027 군 복무 최대 연장 3세', yrInfo.age2027.militaryMax, 3);
+  eq('2027 연령 하한 18세', yrInfo.age2027.from, 18);
+  ok('2027 군 복무 연장 안내 문구', yrInfo.notes.join(' ').indexOf('군 복무') >= 0);
+
   /* ── 결과 ── */
   log('\n──────────────────────────────');
   log('통과 ' + pass + ' · 실패 ' + fail);

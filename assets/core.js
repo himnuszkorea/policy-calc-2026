@@ -1,7 +1,7 @@
 /*
  * 2026 제도 계산기 — 계산 핵심 (순수 함수, DOM 의존 없음)
  * 브라우저에서는 window.PolicyCalc2026, Node에서는 module.exports 로 쓴다.
- * 모든 기준값에는 근거(공식 출처)를 주석으로 붙였다. 기준일: 2026-11-16
+ * 모든 기준값에는 근거(공식 출처)를 주석으로 붙였다. 기준일: 2026-12-14
  */
 (function (root, factory) {
   var api = factory();
@@ -24,15 +24,20 @@
   }
 
   /* ══════════════════════════════════════════════════════════
-   * 1. 청년미래적금 (2026 신설)
-   * 근거: 금융위원회 보도자료 2026-04-23 / 2026-06-22 / 2026-09-16·30
+   * 1. 청년미래적금 (2026 신설 → 2027 개편 확정)
+   * 근거: 금융위원회 보도자료 2026-04-23 / 2026-06-22 / 2026-09-16·30,
+   *       「2027회계연도 금융위원회 소관 예산 9.6조원 수준 확정」(2026-12-03, fsc.go.kr/no010101/88308)
    *  - 만 19~34세(병역 최대 6년 미산입), 월 최대 50만원, 3년 만기 자유적립식
-   *  - 정부기여금 6%(일반형)·12%(우대형), 이자소득 비과세
+   *  - 2026년(1·2차 모집): 일반형 6%·우대형 12%, 이자소득 비과세
    *  - 가입: 총급여 7,500만원(종합소득 6,300만원) 이하 또는 연매출 3억원 이하 소상공인
    *          + 가구 중위소득 200% 이하(맞벌이 2인가구 250%)
    *  - 우대형: 중소기업 재직(총급여 3,600만/종합 2,600만 이하, 가구 150% 이하),
    *            연매출 1억원 이하 소상공인(가구 150% 이하), 중소기업 신규 취업자(일반형 소득기준)
    *  - 총급여 6,000만원 초과~7,500만원 이하: 기여금 없이 비과세만
+   *  - 2027년 개편(2026-12-02 국회 본회의 의결·확정, 2026년 기존 가입자 소급은 2027년 1분기):
+   *      · 일반형(6%) 개인·가구소득 요건 전면 폐지 — 희망하는 만 19~34세 청년 누구나
+   *      · 우대형 12% → 15%(월 최대 7.5만원), 소득요건은 2026년 기준 유지
+   *      · 지방 중소기업 우대트랙 신설 — 본인 납입액의 25%(월 최대 12.5만원)
    *  - 이자 관례(금융위 예시 재현): 납입금은 월 단위 단리, 기여금은 기본금리 5% 단리
    * ══════════════════════════════════════════════════════════ */
   var YS = {
@@ -46,15 +51,20 @@
     smeIncomeCap: 36000000,
     smeHouseholdCap: 1.5,
     smallBizRevenueCap: 300000000,
-    smallBizPreferredRevenueCap: 100000000
+    smallBizPreferredRevenueCap: 100000000,
+    /* 2027년 개편 확정 기준(2026-12-03 금융위 보도자료) */
+    r2027: { general: 6, preferred: 15, localSme: 25, baseRate: 0.05 }
   };
 
   function youthSavings(o) {
     o = o || {};
+    var regime = o.regime === '2027' ? '2027' : '2026';      /* 2026 = 1·2차 모집 기준, 2027 = 개편 확정 기준 */
+    var isNext = regime === '2027';
     var age = Number(o.age || 0);
     var military = Math.min(6, Math.max(0, Number(o.militaryYears || 0)));
     var effAge = age - military;
-    var type = o.type || 'general'; /* general | sme | smeNew | smallBiz */
+    var type = o.type || 'general'; /* general | sme | smeNew | smallBiz | localSme(2027 신설) */
+    if (!isNext && type === 'localSme') type = 'sme'; /* 2026년에는 지방 트랙이 없어 중소기업 재직자 기준으로 본다 */
     var salary = Number(o.annualSalary || 0);
     var revenue = Number(o.revenue || 0);
     var houseSize = Number(o.householdSize || 1);
@@ -77,7 +87,15 @@
 
     var incomeOk;
     var incomeText;
-    if (type === 'smallBiz') {
+    var generalNoReq = isNext && type === 'general';   /* 2027: 일반형 소득요건 전면 폐지 */
+    var localSme = isNext && type === 'localSme';      /* 2027: 지방 중소기업 우대트랙 */
+    if (generalNoReq) {
+      incomeOk = true;
+      incomeText = '2027년부터 일반형은 개인 소득요건이 없습니다 — 만 19~34세면 가입';
+    } else if (localSme) {
+      incomeOk = true;
+      incomeText = '지방 중소기업 트랙 — 소득·재직 확인 방법은 2027년 모집공고에서 확정됩니다';
+    } else if (type === 'smallBiz') {
       incomeOk = revenue > 0 && revenue <= YS.smallBizRevenueCap;
       incomeText = '연매출 ' + wonShort(revenue) + ' — 소상공인 3억원 이하';
     } else {
@@ -88,10 +106,15 @@
 
     var houseCap = dual ? YS.householdCap * 1.25 : YS.householdCap;
     var houseOk = householdPct === null ? null : householdPct <= houseCap + 1e-9;
+    if (generalNoReq || localSme) houseOk = true;
     checks.push({
       ok: houseOk,
       label: '가구 소득',
-      detail: householdPct === null
+      detail: generalNoReq
+        ? '2027년부터 가구 소득요건 없음' + (householdPct === null ? '' : ' (입력값 중위 ' + (householdPct * 100).toFixed(1) + '%)')
+        : localSme
+        ? '지방 중소기업 트랙 — 가구 소득요건은 2027년 모집공고에서 확정됩니다'
+        : householdPct === null
         ? '가구 월소득을 입력하면 중위소득 ' + pctText(houseCap) + ' 기준을 확인합니다'
         : '중위소득 ' + (householdPct * 100).toFixed(1) + '% — 기준 ' + pctText(houseCap) +
           ' (월 ' + comma(Math.round(medianIncome(houseSize) * houseCap)) + '원 이하)' + (dual ? ' · 맞벌이 2인가구' : '')
@@ -102,12 +125,35 @@
     var typeName = '기여금 없음(비과세만)';
     var reason = '';
     var smeCap = dual ? YS.smeHouseholdCap * 1.25 : YS.smeHouseholdCap;
+    var prefRate = isNext ? YS.r2027.preferred : 12;
+    var generalRate = isNext ? YS.r2027.general : 6;
 
-    if (!eligibleAge || !incomeOk || houseOk === false) {
+    if (!eligibleAge) {
       contributionRate = 0;
       typeName = '가입 대상 아님';
-      reason = !eligibleAge ? '나이 요건을 충족하지 않습니다.'
-        : !incomeOk ? '개인 소득·매출 요건을 충족하지 않습니다.'
+      reason = '나이 요건을 충족하지 않습니다.';
+    } else if (isNext) {
+      /* ── 2027년 개편 확정 기준 (2026-12-02 국회 본회의 의결) ── */
+      if (type === 'localSme') {
+        contributionRate = YS.r2027.localSme; typeName = '지방 중소기업 우대';
+        reason = '지방(비수도권) 중소기업 재직 청년 트랙 — 납입액의 25%(월 최대 12.5만원). 소재지·재직 확인 방법은 2027년 모집공고에서 확정됩니다.';
+      } else if (type === 'sme' && salary <= YS.smeIncomeCap && householdPct !== null && householdPct <= smeCap + 1e-9) {
+        contributionRate = prefRate; typeName = '우대형';
+        reason = '중소기업 재직자 우대형(총급여 3,600만원 이하·가구 중위 ' + pctText(smeCap) + ' 이하) — 2027년 기여금 15%';
+      } else if (type === 'smallBiz' && revenue <= YS.smallBizPreferredRevenueCap && householdPct !== null && householdPct <= smeCap + 1e-9) {
+        contributionRate = prefRate; typeName = '우대형';
+        reason = '소상공인 우대형(연매출 1억원 이하·가구 중위 ' + pctText(smeCap) + ' 이하) — 2027년 기여금 15%';
+      } else if (type === 'smeNew' && salary <= YS.contributionIncomeCap && householdPct !== null && householdPct <= houseCap + 1e-9) {
+        contributionRate = prefRate; typeName = '우대형';
+        reason = '중소기업 신규 취업자 우대형(일반형 소득기준 충족) — 2027년 기여금 15%';
+      } else {
+        contributionRate = generalRate; typeName = '일반형';
+        reason = '2027년부터 일반형의 개인·가구 소득요건이 폐지되어 누구나 6% 기여금으로 가입할 수 있습니다. 우대형(15%)은 중소기업 재직·신규 취업·소상공인 요건을 함께 충족해야 합니다.';
+      }
+    } else if (!incomeOk || houseOk === false) {
+      contributionRate = 0;
+      typeName = '가입 대상 아님';
+      reason = !incomeOk ? '개인 소득·매출 요건을 충족하지 않습니다.'
         : '가구 소득이 기준 중위소득 ' + pctText(houseCap) + '을 넘습니다.';
     } else if (type === 'sme' && salary <= YS.smeIncomeCap && householdPct !== null && householdPct <= smeCap + 1e-9) {
       contributionRate = 12; typeName = '우대형';
@@ -155,6 +201,8 @@
 
     return {
       year: YEAR,
+      regime: regime,
+      regimeName: isNext ? '2027년 개편 확정 기준' : '2026년 기준(1·2차 모집)',
       eligible: contributionRate !== null && eligibleAge && incomeOk && houseOk !== false,
       contributionRate: contributionRate,
       typeName: typeName,
@@ -166,6 +214,7 @@
       months: n,
       principal: WON(principal),
       govMonthly: WON(govMonthly),
+      govMonthlyMax: contributionRate ? WON(YS.maxMonthly * contributionRate / 100) : 0,
       govTotal: WON(govTotal),
       interestDeposit: WON(interestDeposit),
       interestGov: WON(interestGov),
@@ -176,7 +225,9 @@
       warnings: [
         '우대형은 가입 후 만기 한 달 전까지 중소기업 29개월 이상 재직(이직 2회 이내)해야 유지됩니다.',
         '금리는 3년 고정 기본 5%에 은행별 우대 2~3%p가 붙습니다. 우대조건은 취급기관마다 다릅니다.',
-        '2027년 예산안(우대형 15%·지방 중소기업 25%)은 국회 심의 중이라 반영하지 않았습니다.'
+        isNext
+          ? '2027년 개편은 2026년 12월 2일 국회 본회의에서 확정되었습니다. 2026년 기존 가입자의 상향 기여금은 2027년 1분기에 소급 지급되며, 3차 모집 일정과 우대형 15%·지방 중소기업 25%의 세부 요건은 아직 공고 전입니다.'
+          : '2027년 개편(일반형 소득요건 폐지·우대형 15%·지방 중소기업 25%)은 12월 2일 국회에서 확정되어 2027년 1분기부터 소급 적용됩니다. 위 계산은 2026년 기준입니다.'
       ]
     };
   }
@@ -362,7 +413,10 @@
     youthPct: 0.6, parentPct: 1.0,
     youthAssets: 122000000, parentAssets: 470000000,
     monthly: 200000, months: 24, total: 4800000,
-    birthFrom: 1991, birthTo: 2007
+    birthFrom: 1991, birthTo: 2007,
+    /* 2027년 모집: 2026-12-02 국회 본회의 확정 예산에 군 복무 기간만큼 연령 상한 연장 반영
+     * (사업안 기준 18~34세 + 군 복무 최대 3년 → 최대 만 37세. 세부 기준은 2027년 모집공고에서 확정) */
+    age2027: { from: 18, to: 34, militaryMax: 3 }
   };
 
   function youthRent(o) {
@@ -386,7 +440,8 @@
     var parentLimit = medianIncome(parentSize) * YR.parentPct;
 
     var checks = [
-      { ok: birthYear >= YR.birthFrom && birthYear <= YR.birthTo, label: '나이', detail: '만 ' + age + '세 — 2026년 신청은 1991~2007년생(19~34세)' },
+      { ok: birthYear >= YR.birthFrom && birthYear <= YR.birthTo, label: '나이', detail: '만 ' + age + '세 — 2026년 신청은 1991~2007년생(19~34세)' +
+        (birthYear >= YR.birthFrom && birthYear <= YR.birthTo ? '' : ' · 2027년 모집부터는 군 복무 기간만큼 상한이 늘어 최대 만 37세까지 신청할 수 있습니다(최대 3년, 모집공고에서 확정)') },
       { ok: apart, label: '거주', detail: apart ? '부모와 별도 거주(주민등록 분리) 확인' : '부모와 별도 거주해야 신청할 수 있습니다' },
       { ok: noHouse, label: '무주택', detail: noHouse ? '무주택 요건 충족' : '무주택이어야 신청할 수 있습니다' },
       { ok: youthEval <= youthLimit + 1e-9, label: '청년가구 소득', detail: '소득평가액 ' + comma(Math.round(youthEval)) + '원(30% 공제 반영) — 기준 ' + comma(Math.round(youthLimit)) + '원(중위 60%)' },
@@ -414,22 +469,28 @@
       months: monthly ? YR.months : 0,
       total: total,
       maxTotal: YR.total,
+      age2027: YR.age2027,
       notes: [
         '소득은 건강보험료 기준 소득평가액으로 심사하므로 위 계산은 근로·사업소득 30% 공제만 반영한 근사치입니다.',
         '요건을 충족해도 모집 인원이 차면 소득·재산이 낮은 순으로 선정됩니다.',
-        '2027년 모집부터 소득기준을 중위 60%→100%로 올리는 방안이 정부 계획 단계에 있습니다(확정 아님).'
+        '2027년 모집부터는 2026년 12월 2일 국회 확정 예산에 따라 군 복무 기간만큼 지원 연령 상한이 늘어납니다(사업안 기준 18~34세 + 군 복무 최대 3년 → 최대 만 37세).',
+        '2027년 소득기준은 1인 가구 월 274만원(중위 100%) 이하로 올리는 방향이 확정 예산에 반영됐고, 소득공제 폐지·원가구 140% 같은 세부 기준은 모집공고에서 확정됩니다.'
       ]
     };
   }
 
   /* ══════════════════════════════════════════════════════════
-   * 5. 2026 4대보험료 (근로자 부담) — 2025년 대비
+   * 5. 4대보험료 (근로자 부담) — 2025년·2026년·2027년 1월 비교
    * 근거: 보건복지부 2025-08-28 건정심(건보 7.19%), 2025-12-29 국민연금 9.5%,
    *       국민연금 기준소득월액 고시(2026.7.~2027.6.: 하한 41만·상한 659만)
+   *       2027년 1월: 국민연금 10.0%(법률 확정) · 건강보험 7.19% 동결(2026-09-08 건정심,
+   *       2026-12 복지부 재확인) · 장기요양 건보료의 13.90%(2026-10-30 장기요양위원회 의결,
+   *       소득대비 0.9994%, 대통령령 개정 절차 진행 중) · 고용보험 1.8% 유지(인상 입법예고)
    * 2026: 연금 4.75%, 건보 3.595%, 장기요양 건보료의 13.14%, 고용(실업급여) 0.9%
    * 2025: 연금 4.5%, 건보 3.545%, 장기요양 12.95%, 고용 0.9%
    * ══════════════════════════════════════════════════════════ */
   var INS = {
+    2027: { pension: 0.05, health: 0.03595, ltc: 0.1390, employ: 0.009, pensionCap: 6590000, pensionFloor: 410000 },
     2026: { pension: 0.0475, health: 0.03595, ltc: 0.1314, employ: 0.009, pensionCap: 6590000, pensionFloor: 410000 },
     2025: { pension: 0.045, health: 0.03545, ltc: 0.1295, employ: 0.009, pensionCap: 6370000, pensionFloor: 400000 }
   };
@@ -448,11 +509,24 @@
         year: year, base: base,
         pension: pension, health: health, ltc: ltc, employ: employ,
         total: pension + health + ltc + employ,
-        rateSum: (r.pension + r.health + r.health * r.ltc + r.employ) * 100
+        rateSum: (r.pension + r.health + r.health * r.ltc + r.employ) * 100,
+        rates: {
+          pension: r.pension * 100, health: r.health * 100,
+          ltc: r.ltc * 100, employ: r.employ * 100
+        }
       };
     }
-    var a = calc(2026), b = calc(2025);
-    return { pay: pay, y2026: a, y2025: b, diff: a.total - b.total, diffRate: b.total ? (a.total - b.total) / b.total : 0 };
+    var a = calc(2026), b = calc(2025), c = calc(2027);
+    return {
+      pay: pay,
+      y2025: b, y2026: a, y2027: c,
+      /* 기본 비교(2026 vs 2025) — 기존 화면 호환 */
+      diff: a.total - b.total, diffRate: b.total ? (a.total - b.total) / b.total : 0,
+      /* 2026 vs 2027년 1월 */
+      diffPrev: a.total - b.total,
+      diffNext: c.total - a.total,
+      diffNextRate: a.total ? (c.total - a.total) / a.total : 0
+    };
   }
 
   /* ── 공통 유틸 ── */
