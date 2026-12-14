@@ -371,3 +371,119 @@ footer.site-footer nav { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 
   margin: -1px; padding: 0; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
+
+/* ══════════════════════════════════════════════════════════
+ * 2027 디자인 개편 (2026-12-14, 시안 A) — 생활 단계별 색 구분
+ *   주황 = 출산·육아, 파랑 = 일·월급, 초록 = 청년
+ * ══════════════════════════════════════════════════════════ */
+:root {
+  --kid: #d9480f; --kid-soft: #fff1e8;
+  --work: #1d4ed8; --work-soft: #eaf0ff;
+  --youth: #0b7a54; --youth-soft: #e6f6ef;
+  --cat: var(--brand); --cat-soft: var(--brand-soft); --cat-name: "";
+}
+body[data-calc="child-birth"], body[data-calc="child-allowance"],
+body[data-calc="child-fund"], body[data-calc="parental-leave"] { --cat: var(--kid); --cat-soft: var(--kid-soft); --cat-name: "출산·육아"; }
+body[data-calc="minimum-wage"], body[data-calc="insurance"] { --cat: var(--work); --cat-soft: var(--work-soft); --cat-name: "일·월급"; }
+body[data-calc="youth-savings"], body[data-calc="youth-rent"] { --cat: var(--youth); --cat-soft: var(--youth-soft); --cat-name: "청년"; }
+
+/* ── 허브: 머리 영역 ── */
+.hero {
+  background: linear-gradient(135deg, #0f1f4b 0%, #1d3a8a 60%, #2556c9 100%);
+  color: #fff; padding: 32px 0 30px; position: relative; overflow: hidden;
+}
+.hero::after {
+  content: "2027"; position: absolute; right: -10px; bottom: -40px;
+  font-size: 170px; font-weight: 900; line-height: 1; letter-spacing: -.04em;
+  color: rgba(255, 255, 255, .07); pointer-events: none;
+}
+.hero .updated { background: rgba(255, 255, 255, .14); border: 0; color: #e7ecff; }
+.hero h1 { font-size: 1.95rem; line-height: 1.3; margin: 0 0 10px; }
+.hero h1 em { font-style: normal; color: #ffd43b; }
+.hero .lead { color: #dbe4ff; margin: 0 0 20px; }
+.hero .lead strong { color: #fff; }
+.chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; position: relative; z-index: 1; }
+.chip { display: block; background: #fff; color: var(--ink); border-radius: 14px; padding: 12px 14px; transition: transform .15s; }
+.chip:hover { text-decoration: none; transform: translateY(-2px); }
+.chip small { display: block; font-size: .78rem; color: var(--muted); }
+.chip b { display: block; font-size: 1.28rem; letter-spacing: -.02em; line-height: 1.3; }
+.chip.kid b { color: var(--kid); } .chip.work b { color: var(--work); } .chip.youth b { color: var(--youth); }
+
+/* ── 허브: 묶음과 카드 ── */
+.group { margin: 0 0 28px; }
+.hero + main { padding-top: 28px; }
+.group-head { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.group-head .dot { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none; }
+.group-head h2 { font-size: 1.2rem; margin: 0; line-height: 1.3; }
+.group-head span { font-size: .85rem; color: var(--muted); }
+.g-kid { --g: var(--kid); --g-soft: var(--kid-soft); }
+.g-work { --g: var(--work); --g-soft: var(--work-soft); }
+.g-youth { --g: var(--youth); --g-soft: var(--youth-soft); }
+.group-head .dot { background: var(--g); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile2 {
+  display: flex; flex-direction: column; background: #fff; color: var(--ink);
+  border: 1px solid var(--line); border-top: 5px solid var(--g); border-radius: 16px;
+  padding: 16px 18px 14px; transition: transform .15s, box-shadow .15s;
+}
+.tile2:hover { text-decoration: none; transform: translateY(-3px); box-shadow: 0 12px 26px -14px rgba(16, 32, 44, .35); }
+.tile2 .tag { align-self: flex-start; font-size: .74rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; margin-bottom: 8px; background: var(--g-soft); color: var(--g); }
+.tile2 .tag.new { background: #e03131; color: #fff; }
+.tile2 h3 { margin: 0 0 2px; font-size: 1.03rem; }
+.tile2 .num { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; margin: 2px 0 4px; color: var(--g); line-height: 1.3; }
+.tile2 p { margin: 0 0 10px; font-size: .86rem; color: var(--muted); line-height: 1.5; }
+.tile2 .go { margin-top: auto; font-size: .88rem; font-weight: 700; color: var(--g); }
+@media (max-width: 640px) {
+  .hero h1 { font-size: 1.55rem; }
+  .chips, .tiles { grid-template-columns: 1fr; }
+  .chip { display: flex; justify-content: space-between; align-items: center; }
+  .chip b { font-size: 1.15rem; }
+}
+
+/* ── 계산기 페이지: 묶음 색 ── */
+body[data-calc] h1::before {
+  content: var(--cat-name); display: block; width: fit-content;
+  font-size: .78rem; font-weight: 800; letter-spacing: 0;
+  color: #fff; background: var(--cat); border-radius: 6px; padding: 2px 9px; margin-bottom: 8px;
+}
+body[data-calc] .card:has(form) { border-top: 5px solid var(--cat); }
+body[data-calc] .btn { background: var(--cat); }
+body[data-calc] .btn:hover { background: var(--cat); filter: brightness(.9); }
+body[data-calc] .btn.sub { background: #fff; color: var(--cat); border-color: var(--cat); }
+body[data-calc] input:focus, body[data-calc] select:focus { border-color: var(--cat); outline-color: color-mix(in srgb, var(--cat) 20%, transparent); }
+body[data-calc] .check input { accent-color: var(--cat); }
+body[data-calc] .site-nav a[aria-current="page"] { background: var(--cat); }
+
+/* 결과의 핵심 숫자는 색 상자 안에 크게 */
+.result .big-label {
+  background: var(--cat-soft); border-radius: 14px 14px 0 0;
+  padding: 14px 16px 0; margin: 0; color: var(--ink-soft); font-weight: 600;
+}
+.result .big-number {
+  background: var(--cat-soft); border-radius: 0 0 14px 14px;
+  padding: 2px 16px 14px; margin: 0 0 6px; color: var(--cat); font-size: 2.2rem;
+}
+.result .bar-row .fill { background: var(--cat); }
+
+/* 공제·감소 금액은 오류처럼 보이는 빨강 대신 회색 + 빼기 표시 */
+dl.kv dd.minus { color: var(--ink-soft); }
+dl.kv dd.minus::before { content: "− "; }
+
+/* ── 좁은 화면: 메뉴 8개를 두 줄로 모두 보이게 ── */
+@media (max-width: 820px) {
+  .site-header { position: static; }
+  .site-header .wrap { flex-wrap: wrap; }
+  .site-nav {
+    flex: 1 1 100%; overflow: visible;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  }
+  .site-nav a { text-align: center; background: var(--line-soft); padding: 6px 2px; font-size: .78rem; letter-spacing: -.03em; overflow: hidden; text-overflow: ellipsis; }
+  /* 계산 버튼은 화면 아래에 붙어 따라온다 */
+  body[data-calc] form .btn[type="submit"] {
+    position: sticky; bottom: 12px; z-index: 5;
+    box-shadow: 0 10px 24px -8px rgba(16, 32, 44, .45);
+  }
+}
+.bar-row .fill { display: block; } /* span 이라 폭·높이가 먹지 않던 문제(막대가 비어 보임) */
+.result .bar-row .fill.gov { background: color-mix(in srgb, var(--cat) 55%, #111); }
+.result .bar-row .fill.int { background: color-mix(in srgb, var(--cat) 40%, #fff); }

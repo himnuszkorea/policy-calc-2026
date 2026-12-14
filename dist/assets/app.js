@@ -51,7 +51,12 @@
 
   function bind(form, handler) {
     if (!form) return;
-    form.addEventListener('submit', function (e) { e.preventDefault(); handler(); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault(); handler();
+      /* 결과는 입력할 때마다 바뀐다 — 버튼은 결과 위치로 데려가는 역할 */
+      var box = form.parentNode.querySelector('.result');
+      if (box && !box.hidden && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     form.addEventListener('input', function () { handler(); });
     form.addEventListener('change', function () { handler(); });
     handler();
