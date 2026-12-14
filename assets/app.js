@@ -482,7 +482,7 @@
         '<span class="note">주 ' + r.weeklyHours + '시간 · 월 ' + r.monthlyHours + '시간 환산</span></div>' +
         '<div class="big-label">월 예상 실수령액 (4대보험 공제 후)</div>' +
         '<div class="big-number">' + comma(r.net) + '<small>원</small></div>' +
-        '<p class="small" style="margin:-4px 0 12px">세전 ' + won(r.gross) + ' − 4대보험 ' + won(r.insurance.total) + ' (소득세·지방소득세 제외)</p>' +
+        '<p class="small" style="margin:-4px 0 12px">세전 ' + won(r.gross) + ' − 4대보험 ' + won(r.insurance.total) + ' (소득세·지방소득세 제외' + (r.insPay !== r.gross ? ', 보험료는 비과세 식대를 뺀 ' + won(r.insPay) + ' 기준' : '') + ')</p>' +
         bars([
           { name: '실수령액', value: r.net },
           { name: '공제 합계', value: r.insurance.total, cls: 'gov' }
@@ -544,9 +544,9 @@
         ]) +
         kv([
           ['정부지원 (연간)', r.tier === 'flat' ? won(r.govAnnual) + ' 정액' : won(r.govAnnual), r.govAnnual ? 'plus' : ''],
-          ['부모 납입 (연간)', won(r.deposit)],
+          ['부모 납입 (연간)', won(r.deposit) + (r.depositCapped ? ' (입력 ' + won(r.depositInput) + ' → 연 한도 ' + won(r.annualLimit) + '에 맞춤)' : '')],
           ['연간 합계', won(r.yearlyTotal)],
-          ['적립 기간', r.years + '년 (2027년 하반기 출시 ~ 만 18세)'],
+          ['적립 기간', r.years + '년 (2027년 하반기 출시 ~ 만 18세가 되는 해)'],
           ['부모 납입 누적', won(r.parentTotal)],
           ['정부지원 누적', won(r.govTotal), r.govTotal ? 'plus' : ''],
           ['예상 운용수익 (' + (r.rate * 100).toFixed(1) + '%)', won(r.gains)],

@@ -4,7 +4,7 @@
 HTML/CSS/바닐라 JS로만 동작하고, 계산은 전부 브라우저 안에서 끝납니다. Vercel과 GitHub Pages 어디에나 그대로 올릴 수 있습니다.
 
 - 페이지 10개(허브 1 + 계산기 8 + 개인정보처리방침 1), 총 300KB 내외
-- 계산 로직 단위 검증 190건 + 화면 통합 검증 21건 통과
+- 계산 로직 단위 검증 202건 + 화면 통합 검증 21건 통과
 - 모든 기준값에 공식 출처·기준일(2026-12-14) 표기, 각 페이지 하단 해설
 - 기준 중위소득은 2027년(고시 제2026-157호)이 기본이고, `medianIncome(크기, 2026)`처럼 연도를 지정하면 2026년 값을 쓴다
 - 청년미래적금은 2027년 개편 확정 기준이 기본, 2026년 기준 전환 비교 / 4대보험은 2025·2026·2027년 1월 비교
@@ -43,7 +43,7 @@ HTML/CSS/바닐라 JS로만 동작하고, 계산은 전부 브라우저 안에�
 ## 실행과 검증
 
 ```bash
-python3 tools/test.py      # 계산 로직 190건 (quickjs 필요: pip3 install quickjs)
+python3 tools/test.py      # 계산 로직 202건 (quickjs 필요: pip3 install quickjs)
 python3 tools/domtest.py   # 페이지 + 스크립트 통합 21건
 python3 tools/build.py     # 메타·링크·태그·JSON-LD 검증 + sitemap + dist
 python3 tools/make-og.py   # og-image.png 재생성(선택)

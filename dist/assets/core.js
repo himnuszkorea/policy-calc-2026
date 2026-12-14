@@ -533,7 +533,8 @@
    *       국민연금 기준소득월액 고시(2026.7.~2027.6.: 하한 41만·상한 659만)
    *       2027년 1월: 국민연금 10.0%(법률 확정) · 건강보험 7.19% 동결(2026-09-08 건정심,
    *       2026-12 복지부 재확인) · 장기요양 건보료의 13.90%(2026-10-30 장기요양위원회 의결,
-   *       소득대비 0.9994%, 대통령령 개정 절차 진행 중) · 고용보험 1.8% 유지(인상 입법예고)
+   *       소득대비 0.9994%, 대통령령 개정 절차 진행 중) · 고용보험 1.8% 현행 유지
+   *       (2026-09-01 고용보험위원회 보고: 2027년 2.0%·근로자 1.0% 인상 추진 — 미확정이라 반영 안 함)
    * 2026: 연금 4.75%, 건보 3.595%, 장기요양 건보료의 13.14%, 고용(실업급여) 0.9%
    * 2025: 연금 4.5%, 건보 3.545%, 장기요양 12.95%, 고용 0.9%
    * ══════════════════════════════════════════════════════════ */
@@ -584,7 +585,8 @@
    *  - 아이맞이지원금(출생 1회): 첫째 1,000만 · 둘째 1,200만 · 셋째 이상 1,500만원
    *    + 지방우대지역 500만원 추가(1,500만·1,700만·2,000만원), 분기별 4회 분할
    *  - 아동기본수당(13세 미만): 기본 월 20만원(현금 10만 + 지역사랑상품권 등 10만),
-   *    지방우대지역 월 30만원(현금 15만 + 상품권 등 15만)
+   *    지방우대지역 월 30만원(기본 20만 + 우대 추가 10만 — 추가분의 현금·상품권 비율은 미발표,
+   *    계산 화면에서는 반씩 나눈 15만+15만으로 가정)
    *  - 0~1세 가정보육 시 월 30만원 현금 추가(24개월)
    *  - 2027년 1~6월 출생아는 기존 제도(첫만남이용권·부모급여·아동수당)를 먼저 받고
    *    7월 시행 후 차액을 정산받는 구조
@@ -683,6 +685,7 @@
         '시행 법령(아동기본수당법) 개정과 2026년 이전 출생아의 전환 시기는 확정되지 않았습니다. 이 계산기는 2027년 출생아 기준입니다.',
         '아동기본수당과 기존 아동수당의 관계(중복 지급·전환)는 시행령에서 정해집니다. 13세 미만 아동에게 지급됩니다.',
         '지역사랑상품권 등 10만원은 지자체 지급 수단에 따라 달라질 수 있습니다(현금 지급 비중은 고시로 확정).',
+        '지방우대지역 추가 10만원의 현금·상품권 비율은 발표되지 않아, 현금 15만원 + 상품권 등 15만원으로 반씩 나눈 가정입니다. 월 합계 30만원은 발표 금액입니다.',
         '아이맞이지원금은 소득·재산 심사 없이 출생 순위와 거주 지역으로만 정해집니다(계산에 소득 항목이 없는 이유입니다).',
         '13세까지 총액은 물가상승·제도 변경을 반영하지 않은 단순 합계입니다.'
       ]
@@ -701,7 +704,8 @@
   var MW = {
     hourly: { 2027: 10700, 2026: 10320 },
     minWeeklyHours: 15,
-    weeksPerMonth: 4.345
+    weeksPerMonth: 4.345,
+    mealTaxFree: 200000
   };
 
   function minimumWage(o) {
@@ -721,13 +725,17 @@
     var weeklyHolidayPay = WON(hourly * holidayHours);
     var monthlyBase = WON(hourly * monthlyHours);
     var gross = monthlyBase + meal;
+    /* 비과세 식대(월 20만원 이하)는 4대보험 보수에서 제외된다 — 국민건강보험법 시행령 제33조①3호,
+       고용보험료징수법 제2조3호(소득세법상 근로소득 기준). 20만원 초과분만 보수에 넣는다. */
+    var mealTaxable = Math.max(0, meal - MW.mealTaxFree);
+    var insPay = monthlyBase + mealTaxable;
 
     var r = INS[YEAR];
-    var insBase = Math.min(Math.max(gross, r.pensionFloor), r.pensionCap);
+    var insBase = Math.min(Math.max(insPay, r.pensionFloor), r.pensionCap);
     var pension = WON(insBase * r.pension);
-    var health = WON(gross * r.health);
+    var health = WON(insPay * r.health);
     var ltc = WON(health * r.ltc);
-    var employ = WON(gross * r.employ);
+    var employ = WON(insPay * r.employ);
     var insuranceTotal = pension + health + ltc + employ;
     var net = gross - insuranceTotal;
 
@@ -749,6 +757,7 @@
       monthlyBase: monthlyBase,
       meal: meal,
       gross: gross,
+      insPay: insPay,
       insurance: { pension: pension, health: health, ltc: ltc, employ: employ, total: insuranceTotal },
       net: net,
       prevYear: PREV_YEAR,
@@ -760,7 +769,8 @@
         '주 15시간 미만 근로자는 주휴수당이 발생하지 않습니다. 주휴시간은 주 근로시간에 비례해 최대 8시간입니다.',
         '월 환산은 (주 근로시간 + 주휴시간) × 4.345주로 계산합니다. 주 40시간이면 209시간이 적용됩니다.',
         '4대보험료는 2027년 근로자 부담 요율로 계산했고, 소득세·지방소득세는 넣지 않았습니다(부양가족·공제에 따라 달라짐).',
-        '비과세 식대는 근로소득세에서는 빠지지만 4대보험료 산정 보수에는 포함됩니다. 식대 월 20만원까지가 비과세입니다.',
+        '비과세 식대(월 20만원까지)는 근로소득세뿐 아니라 4대보험료 산정 보수에서도 빠집니다. 20만원을 넘는 부분만 보험료가 붙습니다.',
+        '고용보험 근로자 부담 0.9%는 현행 요율입니다. 정부가 2027년 1.0%(실업급여 1.8%→2.0%) 인상을 추진 중이어서, 확정되면 월 보수의 0.1%만큼 공제가 늘어납니다.',
         '최저임금은 사업장 규모·업종과 관계없이 모든 근로자에게 같은 금액이 적용되며, 수습 3개월 이내(1년 이상 계약)는 10% 감액할 수 있습니다.'
       ]
     };
@@ -779,6 +789,8 @@
     startYear: 2027,
     flatAnnual: 1200000,
     matchCap: 1000000,
+    annualLimit: 2000000, /* 부모 납입 + 정부지원 합계 연 200만원 (정액 구간은 부모 최대 80만원) */
+    maxYears: 19,         /* 0세 가입 시 최대 19년 납입(만 18세가 되는 해까지) */
     limits: { low: 0.5, mid: 1.0, high: 1.5 },
     gainTax: 0.154
   };
@@ -804,10 +816,14 @@
       tier = 'unknown';
     }
 
+    var depositInput = deposit;
     var govAnnual = 0;
     if (tier === 'flat') govAnnual = CF.flatAnnual;
     else if (tier === 'match2') govAnnual = Math.min(deposit * 2, CF.matchCap);
     else if (tier === 'match1') govAnnual = Math.min(deposit, CF.matchCap);
+    /* 연 한도: 부모 납입 + 정부지원 ≤ 200만원 — 넘는 부모 납입은 받지 않는다고 본다 */
+    deposit = Math.min(deposit, Math.max(0, CF.annualLimit - govAnnual));
+    var depositCapped = deposit < depositInput;
 
     var tierName = tier === 'flat' ? '정액 지원(연 120만원)'
       : tier === 'match2' ? '1:2 매칭(최대 연 100만원)'
@@ -816,7 +832,7 @@
       : '재정지원 없음(비과세만)';
 
     var ageNow = Math.max(0, YEAR - birthYear);
-    var years = Math.min(18, Math.max(0, 18 - ageNow));
+    var years = Math.min(CF.maxYears, Math.max(0, CF.maxYears - ageNow));
     var yearly = deposit + govAnnual;
 
     function annuity(c, n, r) {
@@ -855,6 +871,9 @@
       tier: tier,
       tierName: tierName,
       deposit: deposit,
+      depositInput: depositInput,
+      depositCapped: depositCapped,
+      annualLimit: CF.annualLimit,
       govAnnual: WON(govAnnual),
       yearlyTotal: WON(yearly),
       years: years,
@@ -870,6 +889,8 @@
         '2027년 하반기 출시 예정이며, 세부 상품 기준(운용 방식·수수료·중도 인출)은 출시 공고 전입니다.',
         '가구 소득은 2027년 기준 중위소득으로 판정했습니다. 실제 판정은 건강보험료 등 공적자료로 이뤄집니다.',
         '정부지원금은 매년 납입액을 기준으로 계산했고, 중위 50% 이하 정액 지원은 부모 납입이 없어도 지급됩니다.',
+        '연 납입 한도는 부모 납입과 정부지원을 합쳐 200만원입니다(정액 지원 구간은 부모 최대 80만원). 한도를 넘는 입력은 한도까지만 계산합니다.',
+        '납입 기간은 0세 가입 시 최대 19년(만 18세가 되는 해까지)으로 계산했습니다. 2027년은 하반기 출시라 첫해 실제 납입 기간은 더 짧을 수 있습니다.',
         '운용수익은 입력한 연 수익률이 만기까지 같다고 가정한 값입니다. 실제 수익률은 시장 상황에 따라 달라지고 원금 손실이 날 수 있습니다.',
         '비과세 절세액은 이자·배당 소득에 붙는 15.4%(소득세 14% + 지방소득세 1.4%)를 기준으로 계산했습니다.',
         '2026년 8월 이전 출생아는 재정지원 대상이 아니지만, 만 18세 미만이면 이자·배당 비과세 혜택은 받을 수 있습니다.'

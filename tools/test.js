@@ -263,7 +263,14 @@
   ok('주 10시간은 주휴수당 없음', mwShort.holidayEligible === false);
   eq('주 10시간 주휴수당 0원', mwShort.weeklyHolidayPay, 0);
   eq('주 10시간 월 43시간', mwShort.monthlyHours, 43);
-  eq('식대 20만원 반영 시 세전 +20만원', core.minimumWage({ monthlyMeal: 200000 }).gross, 2436300);
+  var mwMeal = core.minimumWage({ monthlyMeal: 200000 });
+  eq('식대 20만원 반영 시 세전 +20만원', mwMeal.gross, 2436300);
+  eq('비과세 식대 20만원은 4대보험 보수 제외 — 보험료 그대로', mwMeal.insurance.total, 223512);
+  eq('식대 20만원 실수령액 2,212,788원', mwMeal.net, 2212788);
+  var mwMeal30 = core.minimumWage({ monthlyMeal: 300000 });
+  eq('식대 30만원 → 초과 10만원만 보수 산입(2,336,300원)', mwMeal30.insPay, 2336300);
+  eq('식대 30만원 4대보험 합계 233,507원', mwMeal30.insurance.total, 233507);
+  ok('고용보험 인상 추진 안내', mw.notes.join(' ').indexOf('1.0%') >= 0);
   ok('주휴수당 제외 선택', core.minimumWage({ holidayPay: false }).includeHoliday === false);
   ok('소득세 제외 명시', mw.notes.join(' ').indexOf('소득세') >= 0);
 
@@ -274,16 +281,16 @@
   eq('3인 가구 월 300만 → 중위 52.5%', Math.round(cf.incomePct * 1000) / 10, 52.5, 0.1);
   ok('50% 초과~100% 이하 → 1:2 매칭', cf.tier === 'match2', 'tier=' + cf.tier);
   eq('부모 50만 → 정부 100만', cf.govAnnual, 1000000);
-  eq('적립 17년', cf.years, 17);
-  eq('부모 납입 누적 850만원', cf.parentTotal, 8500000);
-  eq('정부지원 누적 1,700만원', cf.govTotal, 17000000);
-  eq('만 18세 예상 적립액(연 5%)', cf.balance, 38760550);
-  eq('비과세 절세액(15.4%)', cf.taxSaving, 2042125);
+  eq('2026년생 적립 18년(2027~2044)', cf.years, 18);
+  eq('부모 납입 누적 900만원', cf.parentTotal, 9000000);
+  eq('정부지원 누적 1,800만원', cf.govTotal, 18000000);
+  eq('만 18세 예상 적립액(연 5%)', cf.balance, 42198577);
+  eq('비과세 절세액(15.4%)', cf.taxSaving, 2340581);
 
   var cfFlat = core.childFund({ birthYear: 2026, birthMonth: 10, householdSize: 1, householdIncome: 1300000, annualDeposit: 0 });
   ok('중위 50% 이하 → 정액', cfFlat.tier === 'flat');
   eq('납입 0원이어도 정부 120만원', cfFlat.govAnnual, 1200000);
-  eq('정액 누적 2,040만원', cfFlat.govTotal, 20400000);
+  eq('정액 누적 2,160만원', cfFlat.govTotal, 21600000);
 
   var cfOne = core.childFund({ birthYear: 2026, birthMonth: 10, householdSize: 1, householdIncome: 3000000, annualDeposit: 1000000 });
   ok('중위 100% 초과~150% 이하 → 1:1', cfOne.tier === 'match1');
@@ -293,7 +300,16 @@
   ok('2026년 8월 이전 출생은 재정지원 제외', cfNone.tier === 'none');
   eq('지원금 0원(비과세만)', cfNone.govAnnual, 0);
   ok('초과 150% 이상도 제외', core.childFund({ birthYear: 2026, birthMonth: 10, householdSize: 1, householdIncome: 5000000, annualDeposit: 1000000 }).tier === 'none');
-  ok('1:2 매칭 상한 100만원', core.childFund({ birthYear: 2026, birthMonth: 10, householdSize: 1, householdIncome: 2000000, annualDeposit: 5000000 }).govAnnual === 1000000);
+  var cfBig = core.childFund({ birthYear: 2026, birthMonth: 10, householdSize: 1, householdIncome: 2000000, annualDeposit: 5000000 });
+  ok('1:2 매칭 상한 100만원', cfBig.govAnnual === 1000000);
+  eq('연 한도 200만원 — 부모 500만 입력 → 100만으로', cfBig.deposit, 1000000);
+  ok('한도 초과 표시', cfBig.depositCapped === true);
+  eq('연간 합계 200만원', cfBig.yearlyTotal, 2000000);
+  var cfFlatMax = core.childFund({ birthYear: 2027, birthMonth: 1, householdSize: 1, householdIncome: 1300000, annualDeposit: 3000000 });
+  eq('정액 구간 부모 최대 80만원', cfFlatMax.deposit, 800000);
+  eq('2027년생 0세 가입 최대 19년', cfFlatMax.years, 19);
+  eq('재정지원 없어도 연 200만원 한도', core.childFund({ birthYear: 2026, birthMonth: 8, householdSize: 1, householdIncome: 1000000, annualDeposit: 5000000 }).deposit, 2000000);
+  ok('한도 미만 입력은 그대로', cf.depositCapped === false && cf.deposit === 500000);
   ok('출시 전 고지', cf.notes.join(' ').indexOf('출시 예정') >= 0);
 
   /* ── 결과 ── */
