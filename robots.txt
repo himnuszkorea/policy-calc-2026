@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://himnuszkorea.github.io/policy-calc-2027/sitemap.xml
