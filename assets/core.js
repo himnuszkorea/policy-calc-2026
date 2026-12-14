@@ -706,7 +706,7 @@
 
   function minimumWage(o) {
     o = o || {};
-    var hourly = Math.max(0, Number(o.hourly || MW.hourly[YEAR]));
+    var hourly = Math.max(0, Number(o.hourly === '' || o.hourly == null ? MW.hourly[YEAR] : o.hourly));
     var dailyHours = Math.min(12, Math.max(1, Number(o.dailyHours || 8)));
     var weeklyDays = Math.min(7, Math.max(1, Number(o.weeklyDays || 5)));
     var weeklyHours = dailyHours * weeklyDays;
