@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://policy-calc-2027.vercel.app/sitemap.xml
+Sitemap: https://himnuszkorea.github.io/policy-calc-2027/sitemap.xml

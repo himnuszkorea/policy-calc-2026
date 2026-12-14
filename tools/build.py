@@ -2,7 +2,7 @@
 """프로덕션 빌드 — 검증 → sitemap.xml 생성 → dist/ 조립.
 
     python3 tools/build.py
-    SITE_URL=https://himnuszkorea.github.io/policy-calc-2026 python3 tools/build.py
+    SITE_URL=https://himnuszkorea.github.io/policy-calc-2027 python3 tools/build.py
 
 검증 항목
   1) 모든 HTML 의 필수 메타(제목·설명·canonical·og:url·h1·viewport·lang)
@@ -22,7 +22,7 @@ import shutil
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DEFAULT_SITE_URL = "https://policy-calc-2027.vercel.app"
+DEFAULT_SITE_URL = "https://himnuszkorea.github.io/policy-calc-2027"
 SITE_URL = (os.environ.get("SITE_URL") or DEFAULT_SITE_URL).rstrip("/")
 TODAY = "2026-12-14"
 

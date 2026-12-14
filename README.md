@@ -1,4 +1,6 @@
-# 2027 제도 계산기 (policy-calc-2026)
+# 2027 제도 계산기 (policy-calc-2027)
+
+**사이트: https://himnuszkorea.github.io/policy-calc-2027/**
 
 2027년에 신설·개편되는 제도 8종을 공식 기준으로 계산하는 **정적 웹앱**입니다. 빌드 도구·프레임워크·서버 DB 없이
 HTML/CSS/바닐라 JS로만 동작하고, 계산은 전부 브라우저 안에서 끝납니다. Vercel과 GitHub Pages 어디에나 그대로 올릴 수 있습니다.
@@ -52,32 +54,23 @@ python3 tools/make-og.py   # og-image.png 재생성(선택)
 `build.py`는 다음을 확인하고 하나라도 어긋나면 종료코드 1로 멈춥니다.
 제목·설명·canonical·og:url·h1·viewport, 내부 링크 대상 존재, 태그 짝, JSON-LD 파싱, app.js가 찾는 id 존재, 사이트맵 등록(10페이지).
 
-## 배포
-
-### Vercel (권장)
+## 배포 (GitHub Pages · `gh-pages` 브랜치)
 
 ```bash
-# 저장소 루트를 그대로 올린다. 빌드 단계 없음(Output = 루트)
-vercel --prod
+python3 tools/build.py          # 기본 SITE_URL = https://himnuszkorea.github.io/policy-calc-2027
+git subtree split --prefix dist -b gh-pages-tmp
+git push -f origin gh-pages-tmp:gh-pages && git branch -D gh-pages-tmp
 ```
 
-- 프로젝트 이름을 `policy-calc-2027`으로 만들면 기본 주소가 `https://policy-calc-2027.vercel.app`이 되어
-  HTML에 넣어 둔 canonical/og:url과 일치합니다.
-- 다른 주소를 쓸 경우 아래처럼 `SITE_URL`을 지정해 다시 빌드하고 **`dist/`를 배포**하세요.
-
-### GitHub Pages
-
-```bash
-SITE_URL=https://himnuszkorea.github.io/policy-calc-2026 python3 tools/build.py
-# dist/ 내용을 gh-pages 브랜치(또는 /docs)로 올린다
-```
-
-- 프로젝트 사이트(`/policy-calc-2026/`)에서는 `robots.txt`가 하위 경로에 있으면 무시됩니다.
-  robots 규칙이 필요하면 도메인 루트 저장소(`himnuszkorea.github.io`)의 `robots.txt`에 사이트맵 주소를 추가하고,
-  Search Console·네이버 서치어드바이저에 사이트맵을 직접 제출하세요.
-- 내부 링크는 모두 상대 경로라 루트·하위 경로 배포에 모두 대응합니다. canonical·og:url만 `SITE_URL` 치환 대상입니다.
+- Pages 설정: Source = `gh-pages` 브랜치 루트. `main` 의 `dist/` 가 그대로 게시본이다.
+- 프로젝트 사이트(`/policy-calc-2027/`)라 이 저장소의 `robots.txt` 는 무시된다. 사이트맵은 도메인 루트 저장소
+  (`himnuszkorea.github.io`)의 `robots.txt` 에 등록돼 있고, Search Console·네이버 서치어드바이저 제출은 따로 한다.
+- 내부 링크는 모두 상대 경로다. canonical·og:url·og:image 만 `SITE_URL` 치환 대상이다.
+- `vercel.json` 은 Vercel 로 옮길 때를 위해 남겨 둔 설정이다(현재 미사용). 다른 주소로 옮기면 `SITE_URL` 을 지정해 다시 빌드한다.
 
 ## 애드센스 배치
+
+> 2026-12-14 결정: 광고 없이 운영한다. 아래는 나중에 바꿀 경우를 위한 메모다.
 
 - 광고 자리(`div.ad-slot`)는 지금 **`display:none`으로 숨겨져 있습니다**. 애드센스 코드를 넣을 때 해당 요소에 `data-filled="1"`을 주면 보입니다.
 - 광고를 넣은 뒤에는 계산 결과를 가리지 않는지 확인하세요. 정책상 **계산 결과 화면 안에는 광고를 넣지 않았습니다**(오클릭 유도로 보일 수 있는 배치 회피).
