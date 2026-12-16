@@ -24,7 +24,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_SITE_URL = "https://himnuszkorea.github.io/policy-calc-2027"
 SITE_URL = (os.environ.get("SITE_URL") or DEFAULT_SITE_URL).rstrip("/")
-TODAY = "2026-12-14"
+TODAY = "2026-12-16"
 
 PAGES = [
     ("/", "index.html", "1.0"),
