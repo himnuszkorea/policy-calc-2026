@@ -44,6 +44,7 @@ SKIP_DIRS = {"dist", "tools", ".git"}
 
 errors = []
 warnings = []
+outside = []  # 저장소 밖 상대 링크(포털 루트) — 배포 후 같은 호스트 안에서 유효
 
 
 def err(msg):
@@ -130,6 +131,11 @@ def check_html(path):
             resolved = (path.parent / target).resolve()
         if target.endswith("/"):
             resolved = resolved / "index.html"
+        if ROOT not in resolved.parents:
+            # 저장소 밖(같은 호스트의 포털 루트)을 가리키는 상대 링크 — 배포 트리 밖이라 파일로 검사하지 않는다.
+            # 2026-12-16: 바닥글 「산재맵·다른 도구」가 이 경우다(홈 ../ · privacy ../../ · calc/*/ ../../../).
+            outside.append(f"{rel}: {url}")
+            continue
         if not resolved.exists():
             err(f"{rel}: 링크 대상 없음 → {url}")
     return text
@@ -198,6 +204,8 @@ def main():
     print(f"페이지 {len(html_files)}개 · 사이트맵 URL {len(PAGES)}개")
     for w in warnings:
         print("  경고: " + w)
+    if outside:
+        print(f"  (참고) 저장소 밖 포털 루트 링크 {len(outside)}건 — 같은 호스트 내부 링크(배포 후 유효)")
     if errors:
         print("\n빌드 실패:")
         for e in errors:

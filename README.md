@@ -66,6 +66,9 @@ git push -f origin gh-pages-tmp:gh-pages && git branch -D gh-pages-tmp
 - 프로젝트 사이트(`/policy-calc-2027/`)라 이 저장소의 `robots.txt` 는 무시된다. 사이트맵은 도메인 루트 저장소
   (`himnuszkorea.github.io`)의 `robots.txt` 에 등록돼 있고, Search Console·네이버 서치어드바이저 제출은 따로 한다.
 - 내부 링크는 모두 상대 경로다. canonical·og:url·og:image 만 `SITE_URL` 치환 대상이다.
+- 바닥글 「산재맵·다른 도구」는 같은 호스트의 포털 루트(`https://himnuszkorea.github.io/`)로 가는 링크다.
+  2026-12-16 추가 — 홈 `../`, `/privacy/` `../../`, `/calc/<이름>/` `../../../`. 저장소 밖을 가리키므로
+  `tools/build.py` 는 이 링크들을 파일 존재 검사에서 빼고 참고 건수로만 센다(페이지를 옮기면 깊이를 다시 맞출 것).
 - `vercel.json` 은 Vercel 로 옮길 때를 위해 남겨 둔 설정이다(현재 미사용). 다른 주소로 옮기면 `SITE_URL` 을 지정해 다시 빌드한다.
 
 ## 애드센스 배치
