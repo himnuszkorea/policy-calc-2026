@@ -180,6 +180,31 @@ def main():
     for p in html_files:
         texts[p.relative_to(ROOT).as_posix()] = check_html(p)
 
+    # 계산기 8종 BreadcrumbList JSON-LD: 홈 → 2027 제도 계산기 → 계산기 (3단계, 각 item 은 canonical 주소)
+    portal_root = DEFAULT_SITE_URL.rsplit("/policy-calc-2027", 1)[0] + "/"
+    for url, rel, _ in PAGES:
+        if not rel.startswith("calc/"):
+            continue
+        text = texts.get(rel, "")
+        blocks = []
+        for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', text, re.S):
+            try:
+                blocks.append(json.loads(raw))
+            except json.JSONDecodeError:
+                pass
+        crumbs = [b for b in blocks if isinstance(b, dict) and b.get("@type") == "BreadcrumbList"]
+        if len(crumbs) != 1:
+            err(f"{rel}: BreadcrumbList JSON-LD 가 {len(crumbs)}개 (1개여야 함)")
+            continue
+        items = crumbs[0].get("itemListElement") or []
+        expect = [(1, portal_root), (2, DEFAULT_SITE_URL + "/"), (3, DEFAULT_SITE_URL + url)]
+        if len(items) != 3:
+            err(f"{rel}: BreadcrumbList 항목이 {len(items)}개 (3개여야 함)")
+            continue
+        for it, (pos, item_url) in zip(items, expect):
+            if it.get("position") != pos or it.get("item") != item_url or not str(it.get("name", "")).strip():
+                err(f"{rel}: BreadcrumbList {pos}번 항목이 어긋남 — {it}")
+
     # app.js 가 찾는 id 존재 여부
     app_js = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
     ids = set(re.findall(r"\$\('([A-Za-z0-9_-]+)'\)", app_js))
